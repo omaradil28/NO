@@ -1,2 +1,2 @@
-# NO---CPTS-422
-Java Project for CPTS 422
+Team Name: NO
+Team Members: Omar Adil, Nathaniel Gaines, (need a third member)
