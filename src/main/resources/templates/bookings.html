@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Bookings</title>
+</head>
+<body>
+<h1>OrbitBook Bookings</h1>
+
+<p th:if="${message}" th:text="${message}" style="color: green"></p>
+<p th:if="${error}" th:text="${error}" style="color: red"></p>
+
+<h2>Upcoming launches</h2>
+<table border="1">
+    <tr>
+        <th>Launch</th>
+        <th>Date</th>
+        <th>Max mass (kg)</th>
+        <th>Status</th>
+        <th>Delay (days)</th>
+    </tr>
+    <tr th:each="launch : ${launches}">
+        <td th:text="${launch.name}"></td>
+        <td th:text="${launch.launchDate}"></td>
+        <td th:text="${launch.maxMassKg}"></td>
+        <td th:text="${launch.status}"></td>
+        <td th:text="${launch.delayDays}"></td>
+    </tr>
+</table>
+
+<h2>Reserve payload space</h2>
+<form method="post">
+    <p>Customer name: <input type="text" name="customerName" required></p>
+    <p>Launch:
+        <select name="launchId">
+            <option th:each="launch : ${launches}" th:value="${launch.id}" th:text="${launch.name}"></option>
+        </select>
+    </p>
+    <p>Mass (kg): <input type="number" name="massKg" step="0.1" min="0.1" required></p>
+    <p>Size (U): <input type="number" name="sizeUnits" min="1" value="1" required></p>
+    <p>Target orbit:
+        <select name="orbit">
+            <option value="LEO">LEO</option>
+            <option value="GTO">GTO</option>
+        </select>
+    </p>
+    <p><input type="checkbox" name="quizDiscount" value="true"> Got 100% on the launch timeline quiz</p>
+    <button type="submit" formaction="/bookings/quote">Get quote</button>
+    <button type="submit" formaction="/bookings/create">Book (pay 20% deposit)</button>
+</form>
+
+<h2>Bookings</h2>
+<form method="get" action="/bookings">
+    Filter by customer: <input type="text" name="customer">
+    <button type="submit">Filter</button>
+</form>
+<table border="1">
+    <tr>
+        <th>ID</th>
+        <th>Customer</th>
+        <th>Launch</th>
+        <th>Mass (kg)</th>
+        <th>Size (U)</th>
+        <th>Orbit</th>
+        <th>Total</th>
+        <th>Paid</th>
+        <th>Balance due by</th>
+        <th>Status</th>
+        <th>Refund</th>
+        <th>Actions</th>
+    </tr>
+    <tr th:each="booking : ${bookings}">
+        <td th:text="${booking.id}"></td>
+        <td th:text="${booking.customerName}"></td>
+        <td th:text="${booking.launch.name}"></td>
+        <td th:text="${booking.massKg}"></td>
+        <td th:text="${booking.sizeUnits}"></td>
+        <td th:text="${booking.orbit}"></td>
+        <td th:text="${#numbers.formatDecimal(booking.totalPrice, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td th:text="${#numbers.formatDecimal(booking.amountPaid, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td th:text="${booking.balanceDueDate}"></td>
+        <td th:text="${booking.status}"></td>
+        <td th:text="${#numbers.formatDecimal(booking.refundAmount, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td>
+            <form method="post" th:action="@{/bookings/{id}/pay(id=${booking.id})}" style="display: inline">
+                <button type="submit">Pay balance</button>
+            </form>
+            <form method="post" th:action="@{/bookings/{id}/cancel(id=${booking.id})}" style="display: inline">
+                <button type="submit">Cancel</button>
+            </form>
+            <form method="post" th:action="@{/bookings/{id}/rebook(id=${booking.id})}" style="display: inline">
+                <select name="newLaunchId">
+                    <option th:each="launch : ${launches}" th:value="${launch.id}" th:text="${launch.name}"></option>
+                </select>
+                <button type="submit">Rebook</button>
+            </form>
+        </td>
+    </tr>
+</table>
+
+</body>
+</html>
