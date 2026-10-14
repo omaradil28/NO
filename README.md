@@ -1,6 +1,10 @@
 # OrbitBook
 
-CptS 422 project (team NO). OrbitBook lets satellite operators reserve payload space on rideshare
+Team Name: NO
+
+Team Members: Omar Adil, Nathaniel Gaines, Maximus Upton
+
+CptS 422 project. OrbitBook lets satellite operators reserve payload space on rideshare
 launches. Prices are calculated from mass, size and target orbit, with discounts, deposits,
 cancellation fees and delay refunds handled by the business rules (BR1 to BR10).
 
