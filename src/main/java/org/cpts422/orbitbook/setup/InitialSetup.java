@@ -1,6 +1,7 @@
 package org.cpts422.orbitbook.setup;
 
 import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.ComplianceStatus;
 import org.cpts422.orbitbook.entities.Launch;
 import org.cpts422.orbitbook.entities.User;
 import org.cpts422.orbitbook.entities.UserRole;
@@ -12,6 +13,7 @@ import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Component
 public class InitialSetup implements CommandLineRunner {
@@ -39,7 +41,8 @@ public class InitialSetup implements CommandLineRunner {
         saveUserIfMissing(new User("Casey Compliance", "compliance@orbitbook.example",
                 UserRole.COMPLIANCE_OFFICER));
 
-        launchRepository.save(new Launch("Falcon Rideshare 12", today.plusDays(200), 500));
+        Launch falcon = launchRepository.save(
+                new Launch("Falcon Rideshare 12", today.plusDays(200), 500));
         launchRepository.save(new Launch("Electron Mission 7", today.plusDays(100), 150));
 
         Launch delayed = new Launch("Transporter 15", today.plusDays(45), 800);
@@ -55,6 +58,9 @@ public class InitialSetup implements CommandLineRunner {
         Launch pastLaunch = launchRepository.save(new Launch("Falcon Rideshare 9", today.minusDays(120), 500));
         for (int i = 0; i < 3; i++) {
             bookingRepository.save(completedBooking(maxar, pastLaunch, today.minusDays(300)));
+        }
+        if (bookingRepository.findByComplianceStatus(ComplianceStatus.PENDING).isEmpty()) {
+            bookingRepository.save(pendingComplianceBooking(maxar, falcon, today));
         }
     }
 
@@ -78,6 +84,28 @@ public class InitialSetup implements CommandLineRunner {
         booking.setAmountPaid(200000);
         booking.setBalanceDueDate(launch.getLaunchDate().minusDays(90));
         booking.setStatus("COMPLETED");
+        return booking;
+    }
+
+    @NonNull
+    private Booking pendingComplianceBooking(User user, Launch launch, LocalDate bookingDate) {
+        Booking booking = new Booking();
+        booking.setCustomerName(user.getName());
+        booking.setUser(user);
+        booking.setLaunch(launch);
+        booking.setMassKg(10);
+        booking.setSizeUnits(1);
+        booking.setOrbit("LEO");
+        booking.setBookingDate(bookingDate);
+        booking.setTotalPrice(100000);
+        booking.setDepositAmount(20000);
+        booking.setAmountPaid(20000);
+        booking.setBalanceDueDate(launch.getLaunchDate().minusDays(90));
+        booking.setStatus("PENDING");
+        booking.setInsured(true);
+        booking.setExportControlled(true);
+        booking.setComplianceStatus(ComplianceStatus.PENDING);
+        booking.setComplianceReviewDeadline(LocalDateTime.now().plusDays(7));
         return booking;
     }
 }

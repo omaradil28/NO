@@ -6,6 +6,7 @@
 </head>
 <body>
 <h1>OrbitBook Bookings</h1>
+<p><a href="/compliance/bookings">Compliance review queue</a></p>
 
 <p th:if="${message}" th:text="${message}" style="color: green"></p>
 <p th:if="${error}" th:text="${error}" style="color: red"></p>
@@ -45,6 +46,9 @@
         </select>
     </p>
     <p><input type="checkbox" name="quizDiscount" value="true"> Got 100% on the launch timeline quiz</p>
+    <p><input type="checkbox" name="insured" value="true"> Add optional launch insurance</p>
+    <p><input type="checkbox" name="exportControlled" value="true"> Payload is export-controlled</p>
+    <p><input type="checkbox" name="hazardousMaterial" value="true"> Payload contains hazardous material</p>
     <button type="submit" formaction="/bookings/quote">Get quote</button>
     <button type="submit" formaction="/bookings/create">Book (pay 20% deposit)</button>
 </form>
@@ -62,6 +66,9 @@
         <th>Mass (kg)</th>
         <th>Size (U)</th>
         <th>Orbit</th>
+        <th>Insured</th>
+        <th>Compliance</th>
+        <th>Review deadline</th>
         <th>Total</th>
         <th>Paid</th>
         <th>Balance due by</th>
@@ -76,6 +83,9 @@
         <td th:text="${booking.massKg}"></td>
         <td th:text="${booking.sizeUnits}"></td>
         <td th:text="${booking.orbit}"></td>
+        <td th:text="${booking.insured ? 'Yes' : 'No'}"></td>
+        <td th:text="${booking.complianceStatus}"></td>
+        <td th:text="${booking.complianceReviewDeadline}"></td>
         <td th:text="${#numbers.formatDecimal(booking.totalPrice, 1, 'COMMA', 2, 'POINT')}"></td>
         <td th:text="${#numbers.formatDecimal(booking.amountPaid, 1, 'COMMA', 2, 'POINT')}"></td>
         <td th:text="${booking.balanceDueDate}"></td>

@@ -59,9 +59,13 @@ public class BookingController {
                                 @RequestParam double massKg, @RequestParam int sizeUnits,
                                 @RequestParam String orbit,
                                 @RequestParam(defaultValue = "false") boolean quizDiscount,
+                                @RequestParam(defaultValue = "false") boolean insured,
+                                @RequestParam(defaultValue = "false") boolean exportControlled,
+                                @RequestParam(defaultValue = "false") boolean hazardousMaterial,
                                 RedirectAttributes redirect) {
         try {
-            bookingService.createBooking(customerName, launchId, massKg, sizeUnits, orbit, quizDiscount, LocalDate.now());
+            bookingService.createBooking(customerName, launchId, massKg, sizeUnits, orbit, quizDiscount,
+                    insured, exportControlled, hazardousMaterial, LocalDate.now());
             redirect.addFlashAttribute("message", "Booking created. 20% deposit charged.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirect.addFlashAttribute("error", e.getMessage());

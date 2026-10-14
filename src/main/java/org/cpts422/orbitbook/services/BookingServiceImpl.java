@@ -1,17 +1,20 @@
 package org.cpts422.orbitbook.services;
 
 import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.ComplianceStatus;
 import org.cpts422.orbitbook.entities.Launch;
 import org.cpts422.orbitbook.repositories.BookingRepository;
 import org.cpts422.orbitbook.repositories.LaunchRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
 @Service
 public class BookingServiceImpl implements BookingService {
 
+    public static final int COMPLIANCE_REVIEW_DAYS = 7;
     public static final double DEPOSIT_RATE = 0.20;
     public static final int BALANCE_DUE_DAYS_BEFORE_LAUNCH = 90;
     public static final int FREE_REBOOK_DELAY_DAYS = 14;
@@ -51,7 +54,8 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public Booking createBooking(String customerName, Long launchId, double massKg, int sizeUnits,
-                                 String orbit, boolean quizDiscount, LocalDate today) {
+                                 String orbit, boolean quizDiscount, boolean insured,
+                                 boolean exportControlled, boolean hazardousMaterial, LocalDate today) {
         Launch launch = findLaunch(launchId);
         checkLaunchIsOpen(launch, today);
         checkCapacity(launch, massKg);
@@ -63,6 +67,13 @@ public class BookingServiceImpl implements BookingService {
         booking.setLaunch(launch);
         booking.setMassKg(massKg);
         booking.setSizeUnits(sizeUnits);
+        booking.setInsured(insured);
+        booking.setExportControlled(exportControlled);
+        booking.setHazardousMaterial(hazardousMaterial);
+        if (exportControlled || hazardousMaterial) {
+            booking.setComplianceStatus(ComplianceStatus.PENDING);
+            booking.setComplianceReviewDeadline(LocalDateTime.now().plusDays(COMPLIANCE_REVIEW_DAYS));
+        }
         booking.setOrbit(orbit.toUpperCase());
         booking.setBookingDate(today);
         booking.setTotalPrice(totalPrice);
@@ -76,6 +87,9 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = findBooking(bookingId);
         if (!booking.getStatus().equals("PENDING")) {
             throw new IllegalStateException("Only pending bookings have a balance to pay");
+        }
+        if (booking.getComplianceStatus() == ComplianceStatus.PENDING) {
+            throw new IllegalStateException("Compliance review must be approved before the balance can be paid");
         }
         // BR2: missing the balance deadline cancels the slot and the deposit is lost
         if (today.isAfter(booking.getBalanceDueDate())) {
@@ -102,6 +116,10 @@ public class BookingServiceImpl implements BookingService {
                 daysBeforeLaunch, launch.getDelayDays());
         booking.setRefundAmount(refund);
         booking.setStatus("CANCELLED");
+        if (booking.getComplianceStatus() == ComplianceStatus.PENDING) {
+            booking.setComplianceStatus(ComplianceStatus.CANCELLED);
+        }
+        booking.setComplianceReviewDeadline(null);
         return bookingRepository.save(booking);
     }
 

@@ -1,11 +1,14 @@
 package org.cpts422.orbitbook.entities;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 public class Booking {
@@ -25,6 +28,17 @@ public class Booking {
     private double massKg;
 
     private int sizeUnits;
+
+    private boolean insured;
+
+    private boolean exportControlled;
+
+    private boolean hazardousMaterial;
+
+    @Enumerated(EnumType.STRING)
+    private ComplianceStatus complianceStatus = ComplianceStatus.NOT_REQUIRED;
+
+    private LocalDateTime complianceReviewDeadline;
 
     // LEO or GTO
     private String orbit;
@@ -94,6 +108,46 @@ public class Booking {
 
     public void setSizeUnits(int sizeUnits) {
         this.sizeUnits = sizeUnits;
+    }
+
+    public boolean isInsured() {
+        return insured;
+    }
+
+    public void setInsured(boolean insured) {
+        this.insured = insured;
+    }
+
+    public boolean isExportControlled() {
+        return exportControlled;
+    }
+
+    public void setExportControlled(boolean exportControlled) {
+        this.exportControlled = exportControlled;
+    }
+
+    public boolean isHazardousMaterial() {
+        return hazardousMaterial;
+    }
+
+    public void setHazardousMaterial(boolean hazardousMaterial) {
+        this.hazardousMaterial = hazardousMaterial;
+    }
+
+    public ComplianceStatus getComplianceStatus() {
+        return complianceStatus;
+    }
+
+    public void setComplianceStatus(ComplianceStatus complianceStatus) {
+        this.complianceStatus = complianceStatus;
+    }
+
+    public LocalDateTime getComplianceReviewDeadline() {
+        return complianceReviewDeadline;
+    }
+
+    public void setComplianceReviewDeadline(LocalDateTime complianceReviewDeadline) {
+        this.complianceReviewDeadline = complianceReviewDeadline;
     }
 
     public String getOrbit() {

@@ -14,7 +14,8 @@ public interface BookingService {
                     String orbit, boolean quizDiscount, LocalDate today);
 
     Booking createBooking(String customerName, Long launchId, double massKg, int sizeUnits,
-                          String orbit, boolean quizDiscount, LocalDate today);
+                          String orbit, boolean quizDiscount, boolean insured,
+                          boolean exportControlled, boolean hazardousMaterial, LocalDate today);
 
     Booking payBalance(Long bookingId, LocalDate today);
 

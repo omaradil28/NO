@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Compliance Reviews</title>
+</head>
+<body>
+<h1>Compliance Review Queue</h1>
+<p><a href="/bookings">Back to bookings</a></p>
+<p>This demo screen has no sign-in or role-based access control.</p>
+<p th:if="${message}" th:text="${message}" style="color: green"></p>
+<p th:if="${error}" th:text="${error}" style="color: red"></p>
+
+<table border="1">
+    <tr>
+        <th>Booking</th>
+        <th>Customer</th>
+        <th>Launch</th>
+        <th>Export-controlled</th>
+        <th>Hazardous material</th>
+        <th>Review deadline</th>
+        <th>Actions</th>
+    </tr>
+    <tr th:each="booking : ${bookings}">
+        <td th:text="${booking.id}"></td>
+        <td th:text="${booking.customerName}"></td>
+        <td th:text="${booking.launch.name}"></td>
+        <td th:text="${booking.exportControlled ? 'Yes' : 'No'}"></td>
+        <td th:text="${booking.hazardousMaterial ? 'Yes' : 'No'}"></td>
+        <td th:text="${booking.complianceReviewDeadline}"></td>
+        <td>
+            <form method="post" th:action="@{/compliance/bookings/{id}/approve(id=${booking.id})}"
+                  style="display: inline">
+                <button type="submit">Approve</button>
+            </form>
+            <form method="post" th:action="@{/compliance/bookings/{id}/reject(id=${booking.id})}"
+                  style="display: inline">
+                <button type="submit">Reject and refund</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(bookings)}">
+        <td colspan="7">No bookings are awaiting compliance review.</td>
+    </tr>
+</table>
+</body>
+</html>
