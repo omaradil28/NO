@@ -1,0 +1,167 @@
+package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+@Service
+public class BookingServiceImpl implements BookingService {
+
+    public static final double DEPOSIT_RATE = 0.20;
+    public static final int BALANCE_DUE_DAYS_BEFORE_LAUNCH = 90;
+    public static final int FREE_REBOOK_DELAY_DAYS = 14;
+
+    private BookingRepository bookingRepository;
+
+    private LaunchRepository launchRepository;
+
+    private PricingService pricingService;
+
+    private CancellationService cancellationService;
+
+    public BookingServiceImpl(BookingRepository bookingRepository, LaunchRepository launchRepository,
+                              PricingService pricingService, CancellationService cancellationService) {
+        this.bookingRepository = bookingRepository;
+        this.launchRepository = launchRepository;
+        this.pricingService = pricingService;
+        this.cancellationService = cancellationService;
+    }
+
+    @Override
+    public Iterable<Booking> findAll() {
+        return bookingRepository.findAll();
+    }
+
+    @Override
+    public Iterable<Booking> findByCustomer(String customerName) {
+        return bookingRepository.findByCustomerName(customerName);
+    }
+
+    @Override
+    public double getQuote(String customerName, double massKg, int sizeUnits,
+                           String orbit, boolean quizDiscount, LocalDate today) {
+        int completedLaunches = bookingRepository.countByCustomerNameAndStatus(customerName, "COMPLETED");
+        return pricingService.calculateTotalPrice(massKg, sizeUnits, orbit, completedLaunches, quizDiscount, today);
+    }
+
+    @Override
+    public Booking createBooking(String customerName, Long launchId, double massKg, int sizeUnits,
+                                 String orbit, boolean quizDiscount, LocalDate today) {
+        Launch launch = findLaunch(launchId);
+        checkLaunchIsOpen(launch, today);
+        checkCapacity(launch, massKg);
+
+        double totalPrice = getQuote(customerName, massKg, sizeUnits, orbit, quizDiscount, today);
+
+        Booking booking = new Booking();
+        booking.setCustomerName(customerName);
+        booking.setLaunch(launch);
+        booking.setMassKg(massKg);
+        booking.setSizeUnits(sizeUnits);
+        booking.setOrbit(orbit.toUpperCase());
+        booking.setBookingDate(today);
+        booking.setTotalPrice(totalPrice);
+        setDepositAndDueDate(booking, today);
+        booking.setStatus("PENDING");
+        return bookingRepository.save(booking);
+    }
+
+    @Override
+    public Booking payBalance(Long bookingId, LocalDate today) {
+        Booking booking = findBooking(bookingId);
+        if (!booking.getStatus().equals("PENDING")) {
+            throw new IllegalStateException("Only pending bookings have a balance to pay");
+        }
+        // BR2: missing the balance deadline cancels the slot and the deposit is lost
+        if (today.isAfter(booking.getBalanceDueDate())) {
+            booking.setStatus("CANCELLED");
+            booking.setRefundAmount(0);
+            bookingRepository.save(booking);
+            throw new IllegalStateException("Balance was due " + booking.getBalanceDueDate()
+                    + ". The booking was cancelled and the deposit is kept.");
+        }
+        booking.setAmountPaid(booking.getTotalPrice());
+        booking.setStatus("PAID");
+        return bookingRepository.save(booking);
+    }
+
+    @Override
+    public Booking cancelBooking(Long bookingId, LocalDate today) {
+        Booking booking = findBooking(bookingId);
+        if (booking.getStatus().equals("CANCELLED") || booking.getStatus().equals("COMPLETED")) {
+            throw new IllegalStateException("This booking can no longer be cancelled");
+        }
+        Launch launch = booking.getLaunch();
+        long daysBeforeLaunch = ChronoUnit.DAYS.between(today, launch.getLaunchDate());
+        double refund = cancellationService.calculateRefund(booking.getTotalPrice(), booking.getAmountPaid(),
+                daysBeforeLaunch, launch.getDelayDays());
+        booking.setRefundAmount(refund);
+        booking.setStatus("CANCELLED");
+        return bookingRepository.save(booking);
+    }
+
+    @Override
+    public Booking rebook(Long bookingId, Long newLaunchId, LocalDate today) {
+        Booking booking = findBooking(bookingId);
+        // BR6: free rebooking is only offered when the launch slipped more than 14 days
+        if (booking.getLaunch().getDelayDays() <= FREE_REBOOK_DELAY_DAYS) {
+            throw new IllegalStateException("Free rebooking is only allowed when the launch is delayed more than "
+                    + FREE_REBOOK_DELAY_DAYS + " days");
+        }
+        Launch newLaunch = findLaunch(newLaunchId);
+        checkLaunchIsOpen(newLaunch, today);
+        checkCapacity(newLaunch, booking.getMassKg());
+        booking.setLaunch(newLaunch);
+        return bookingRepository.save(booking);
+    }
+
+    // BR2: 20% deposit now, balance due 90 days before launch (or right away if that date has passed)
+    private void setDepositAndDueDate(Booking booking, LocalDate today) {
+        double deposit = Math.round(booking.getTotalPrice() * DEPOSIT_RATE * 100) / 100.0;
+        booking.setDepositAmount(deposit);
+        booking.setAmountPaid(deposit);
+        LocalDate dueDate = booking.getLaunch().getLaunchDate().minusDays(BALANCE_DUE_DAYS_BEFORE_LAUNCH);
+        if (dueDate.isBefore(today)) {
+            dueDate = today;
+        }
+        booking.setBalanceDueDate(dueDate);
+    }
+
+    private void checkLaunchIsOpen(Launch launch, LocalDate today) {
+        if (launch.getStatus().equals("SCRUBBED")) {
+            throw new IllegalStateException("This launch has been scrubbed");
+        }
+        if (!launch.getLaunchDate().isAfter(today)) {
+            throw new IllegalStateException("This launch is no longer taking bookings");
+        }
+    }
+
+    // BR8: a rocket cannot go over its mass limit
+    private void checkCapacity(Launch launch, double massKg) {
+        double bookedMass = 0;
+        for (Booking existing : bookingRepository.findByLaunch(launch)) {
+            if (!existing.getStatus().equals("CANCELLED")) {
+                bookedMass += existing.getMassKg();
+            }
+        }
+        if (bookedMass + massKg > launch.getMaxMassKg()) {
+            throw new IllegalStateException("Booking declined: only " + (launch.getMaxMassKg() - bookedMass)
+                    + " kg of capacity left on " + launch.getName());
+        }
+    }
+
+    private Launch findLaunch(Long launchId) {
+        return launchRepository.findById(launchId)
+                .orElseThrow(() -> new IllegalArgumentException("Launch not found"));
+    }
+
+    private Booking findBooking(Long bookingId) {
+        return bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
+    }
+}
