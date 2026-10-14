@@ -2,9 +2,13 @@ package org.cpts422.orbitbook.setup;
 
 import org.cpts422.orbitbook.entities.Booking;
 import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.entities.User;
+import org.cpts422.orbitbook.entities.UserRole;
 import org.cpts422.orbitbook.repositories.BookingRepository;
 import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.cpts422.orbitbook.repositories.UserRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -16,14 +20,24 @@ public class InitialSetup implements CommandLineRunner {
 
     private BookingRepository bookingRepository;
 
-    public InitialSetup(LaunchRepository launchRepository, BookingRepository bookingRepository) {
+    private UserRepository userRepository;
+
+    public InitialSetup(LaunchRepository launchRepository, BookingRepository bookingRepository,
+                        UserRepository userRepository) {
         this.launchRepository = launchRepository;
         this.bookingRepository = bookingRepository;
+        this.userRepository = userRepository;
     }
 
     @Override
     public void run(String... args) {
         LocalDate today = LocalDate.now();
+        User maxar = saveUserIfMissing(
+                new User("Maxar", "operator@maxar.example", UserRole.CUSTOMER));
+        saveUserIfMissing(new User("Morgan Manager", "manager@orbitbook.example",
+                UserRole.LAUNCH_MANIFEST_MANAGER));
+        saveUserIfMissing(new User("Casey Compliance", "compliance@orbitbook.example",
+                UserRole.COMPLIANCE_OFFICER));
 
         launchRepository.save(new Launch("Falcon Rideshare 12", today.plusDays(200), 500));
         launchRepository.save(new Launch("Electron Mission 7", today.plusDays(100), 150));
@@ -40,13 +54,20 @@ public class InitialSetup implements CommandLineRunner {
         // a past launch so "Maxar" has 3 completed launches and gets the BR7 loyalty discount
         Launch pastLaunch = launchRepository.save(new Launch("Falcon Rideshare 9", today.minusDays(120), 500));
         for (int i = 0; i < 3; i++) {
-            bookingRepository.save(completedBooking("Maxar", pastLaunch, today.minusDays(300)));
+            bookingRepository.save(completedBooking(maxar, pastLaunch, today.minusDays(300)));
         }
     }
 
-    private Booking completedBooking(String customerName, Launch launch, LocalDate bookingDate) {
+    private User saveUserIfMissing(User user) {
+        return userRepository.findByEmail(user.getEmail())
+                .orElseGet(() -> userRepository.save(user));
+    }
+
+    @NonNull
+    private Booking completedBooking(User user, Launch launch, LocalDate bookingDate) {
         Booking booking = new Booking();
-        booking.setCustomerName(customerName);
+        booking.setCustomerName(user.getName());
+        booking.setUser(user);
         booking.setLaunch(launch);
         booking.setMassKg(20);
         booking.setSizeUnits(1);

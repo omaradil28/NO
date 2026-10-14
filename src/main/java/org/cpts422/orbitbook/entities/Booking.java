@@ -19,6 +19,9 @@ public class Booking {
     @ManyToOne
     private Launch launch;
 
+    @ManyToOne
+    private User user;
+
     private double massKg;
 
     private int sizeUnits;
@@ -67,6 +70,14 @@ public class Booking {
 
     public void setLaunch(Launch launch) {
         this.launch = launch;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 
     public double getMassKg() {
