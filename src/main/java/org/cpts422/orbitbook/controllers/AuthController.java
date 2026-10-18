@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 public class AuthController {
 
-    private static final String SESSION_USER_ID = "userId";
     private static final String REDIRECT_LOGIN = "redirect:/login";
     private static final String REDIRECT_PROFILE = "redirect:/profile";
 
@@ -40,7 +39,7 @@ public class AuthController {
                         HttpSession session, Model model) {
         try {
             User user = authService.login(email, password);
-            session.setAttribute(SESSION_USER_ID, user.getId());
+            SessionUser.login(session, user.getId());
             return REDIRECT_PROFILE;
         } catch (AuthException e) {
             model.addAttribute("error", e.getMessage());
@@ -116,6 +115,6 @@ public class AuthController {
     }
 
     private Long currentUserId(HttpSession session) {
-        return (Long) session.getAttribute(SESSION_USER_ID);
+        return SessionUser.idOrNull(session);
     }
 }

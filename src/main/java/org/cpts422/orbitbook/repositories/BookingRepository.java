@@ -6,12 +6,16 @@ import org.cpts422.orbitbook.entities.Launch;
 import org.cpts422.orbitbook.entities.User;
 import org.springframework.data.repository.CrudRepository;
 
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface BookingRepository extends CrudRepository<Booking, Long> {
 
     List<Booking> findByLaunch(Launch launch);
+
+    List<Booking> findByLaunchId(Long launchId);
+
+    List<Booking> findByManifestStatus(String manifestStatus);
 
     List<Booking> findByCustomerName(String customerName);
 

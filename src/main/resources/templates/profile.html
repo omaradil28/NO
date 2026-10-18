@@ -5,6 +5,7 @@
     <title>OrbitBook - Profile</title>
 </head>
 <body>
+    <div th:replace="~{fragments/nav :: nav}"></div>
 <h1>My profile</h1>
 <p th:if="${message}" th:text="${message}" style="color: green;"></p>
 <p th:if="${error}" th:text="${error}" style="color: red;"></p>

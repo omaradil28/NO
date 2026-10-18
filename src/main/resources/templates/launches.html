@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Launches</title>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav}"></div>
+<h1>Launches</h1>
+<table border="1" cellpadding="4">
+    <tr>
+        <th>Name</th><th>Date</th><th>Status</th><th>Delay (days)</th>
+        <th>Max mass (kg)</th><th>Used (kg)</th><th>Remaining (kg)</th>
+    </tr>
+    <tr th:each="summary : ${launches}">
+        <td th:text="${summary.launch.name}"></td>
+        <td th:text="${summary.launch.launchDate}"></td>
+        <td th:text="${summary.launch.status}"></td>
+        <td th:text="${summary.launch.delayDays}"></td>
+        <td th:text="${#numbers.formatDecimal(summary.launch.maxMassKg, 1, 1)}"></td>
+        <td th:text="${#numbers.formatDecimal(summary.massUsedKg, 1, 1)}"></td>
+        <td th:text="${#numbers.formatDecimal(summary.remainingKg, 1, 1)}"></td>
+    </tr>
+</table>
+</body>
+</html>

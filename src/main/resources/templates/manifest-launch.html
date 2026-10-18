@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Manifest</title>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav}"></div>
+<h1>Manifest: <span th:text="${manifest.launch.name}"></span></h1>
+<p th:if="${message}" th:text="${message}" style="color: green;"></p>
+
+<p>
+    Date: <strong th:text="${manifest.launch.launchDate}"></strong> |
+    Status: <strong th:text="${manifest.launch.status}"></strong> |
+    Delay: <strong th:text="${manifest.launch.delayDays}"></strong> day(s)
+</p>
+<p>
+    Mass used: <strong th:text="${manifest.massUsedKg}"></strong> kg of
+    <strong th:text="${manifest.launch.maxMassKg}"></strong> kg
+    (remaining <strong th:text="${manifest.remainingKg}"></strong> kg)
+</p>
+
+<h2>Active bookings</h2>
+<p th:if="${#lists.isEmpty(manifest.activeBookings)}">No active bookings.</p>
+<table border="1" cellpadding="4" th:unless="${#lists.isEmpty(manifest.activeBookings)}">
+    <tr>
+        <th>ID</th><th>Customer</th><th>Mass (kg)</th><th>Booked on</th>
+        <th>Payment status</th><th>Review</th>
+    </tr>
+    <tr th:each="booking : ${manifest.activeBookings}">
+        <td th:text="${booking.id}"></td>
+        <td th:text="${booking.customerName}"></td>
+        <td th:text="${booking.massKg}"></td>
+        <td th:text="${booking.bookingDate}"></td>
+        <td th:text="${booking.status}"></td>
+        <td th:text="${booking.manifestStatus}"></td>
+    </tr>
+</table>
+
+<h2>Actions</h2>
+<form th:action="@{/manifest/launches/{id}/bump(id=${manifest.launch.id})}" method="post">
+    <button type="submit">Bump lowest-priority booking</button>
+</form>
+<form th:action="@{/manifest/launches/{id}/delay(id=${manifest.launch.id})}" method="post">
+    <label>Delay by <input type="number" name="days" min="1" max="365" required> days</label>
+    <button type="submit">Delay launch</button>
+</form>
+<form th:action="@{/manifest/launches/{id}/scrub(id=${manifest.launch.id})}" method="post"
+      onsubmit="return confirm('Scrub this launch and refund all bookings?');">
+    <button type="submit">Scrub launch</button>
+</form>
+
+<p><a th:href="@{/manifest}">Back to manager dashboard</a></p>
+</body>
+</html>

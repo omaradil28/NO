@@ -56,6 +56,8 @@ public class Booking {
     // PENDING, PAID, CANCELLED or COMPLETED
     private String status;
 
+    private String manifestStatus = "AWAITING_REVIEW";
+
     private double refundAmount;
 
     public Booking() {
@@ -212,5 +214,13 @@ public class Booking {
 
     public void setRefundAmount(double refundAmount) {
         this.refundAmount = refundAmount;
+    }
+
+        public String getManifestStatus() {
+        return manifestStatus;
+    }
+
+    public void setManifestStatus(String manifestStatus) {
+        this.manifestStatus = manifestStatus;
     }
 }
