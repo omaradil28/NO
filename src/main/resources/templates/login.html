@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Log in</title>
+</head>
+<body>
+<h1>Log in</h1>
+<p th:if="${error}" th:text="${error}" style="color: red;"></p>
+<form th:action="@{/login}" method="post">
+    <label>Email <input type="email" name="email" required></label><br>
+    <label>Password <input type="password" name="password" required></label><br>
+    <button type="submit">Log in</button>
+</form>
+<p>No account? <a th:href="@{/register}">Register</a></p>
+</body>
+</html>
