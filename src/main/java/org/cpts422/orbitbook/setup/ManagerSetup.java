@@ -24,7 +24,7 @@
        @Override
        public void run(String... args) {
            if (userRepository.findByEmail(MANAGER_EMAIL).isEmpty()) {
-               User manager = new User("Mary Manager", MANAGER_EMAIL,
+               User manager = new User("Manager Profile", MANAGER_EMAIL,
                        UserRole.LAUNCH_MANIFEST_MANAGER);
                manager.setPasswordHash(passwordHasher.hash(MANAGER_PASSWORD));
                userRepository.save(manager);
