@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Quiz Result</title>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav}"></div>
+<h1>Quiz result</h1>
+<p>You placed <span th:text="${score}"></span> of <span th:text="${eventCount}"></span> events correctly.</p>
+<p th:if="${perfect}" style="color: green">Perfect score! You earned 5% off your next booking. It is applied automatically.</p>
+<p th:unless="${perfect}">You need all of them right to earn the discount. <a th:href="@{/quiz}">Try again</a></p>
+<p><a th:href="@{/bookings}">Go to bookings</a></p>
+</body>
+</html>

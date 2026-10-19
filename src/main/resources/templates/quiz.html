@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Timeline Quiz</title>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav}"></div>
+<h1>Apollo launch timeline quiz</h1>
+<p>Put these events in the order they happened (1 = first). Get all of them right to earn 5% off one booking.</p>
+
+<p th:if="${hasDiscount}" style="color: green">You already have an unused 5% discount. It is applied automatically on your next booking.</p>
+
+<form method="post" th:action="@{/quiz/submit}">
+    <p th:each="event : ${events}">
+        <select name="positions">
+            <option th:each="n : ${#numbers.sequence(1, eventCount)}" th:value="${n}" th:text="${n}"></option>
+        </select>
+        <span th:text="${event}"></span>
+    </p>
+    <button type="submit">Submit answers</button>
+</form>
+</body>
+</html>
