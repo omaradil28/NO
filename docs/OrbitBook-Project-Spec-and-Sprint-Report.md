@@ -1,46 +1,79 @@
 # OrbitBook
 ## Project Specification and Sprint Report
 
-**Draft for team review**  
-**Course:** CptS 422  
-**Team:** NO  
-**Team members:** Omar Adil, Nathaniel Gaines, Maximus Upton  
-**Prepared:** 15 October 2026
+**Final product documentation**
+**Course:** CptS 422
+**Team:** NO
+**Team members:** Omar Adil, Nathaniel Gaines, Maximus Upton
+**Prepared:** 19 October 2026
 
-> This draft was assembled from the current repository, its commit history, and
-> the team checklist shared for this task. It is not a substitute for the
-> team's shared specification or approval of business-rule decisions. Rules
-> below describe observed implementation behavior unless explicitly marked
-> otherwise.
+
 
 [[PAGEBREAK]]
 
 # Revision History
 
-- **0.1 — 15 October 2026 — Maximus Upton:** Initial repository-based draft;
-  added implementation-observed specification, sprint status, and glossary.
+| Version | Date | Milestone | Summary of changes |
+|---|---|---|---|
+| 0.1 | 15 October 2026 | Milestone 1 | Initial repository-based specification and sprint report. |
+| 0.2 | 15 October 2026 | Milestone 1 | Added a commit-grounded summary of Maximus's code and documentation contributions. |
+| 0.3 | 19 October 2026 | Milestone 1 update | Added account, manifest, launch operations, and quiz/discount features found in the repository. |
+| 0.4 | 19 October 2026 | Milestone 1 requirements review | Added numbered business rules, complete use cases, handout-aligned structure, and updated README/PDF content. |
+| 0.5 | 19 October 2026 | Milestone 1 submission review | Added requirement-to-use-case traceability, corrected documentation for the current application, and tightened the sprint report to the requested length. |
+| 1.0 | 19 October 2026 | Milestone 1 final | Finalized project scope, business rules, use cases, current implementation notes, README, and combined PDF. |
 
 # Table of Contents
 
-- Project Overview
+- Introduction
+- Product Overview
 - Specification Status and Sources
 - Stakeholders and Roles
 - Scope
-- Functional Requirements
 - Implemented Business Rules
+- Functional Requirements
+- Use Cases
 - Data and Application Design
 - Acceptance Checks
-- Known Gaps and Decisions Requiring Confirmation
-- Sprint Report
+- Known Product Limitations
+- Appendix A — Maximus Upton Detailed Contribution
+- Appendix B — Implementation Changes Since 15 October
 - Glossary
+- Sprint Report
 
-# Project Overview
+# Introduction
+
+## Purpose
+
+OrbitBook is a course-project application for booking satellite payload space
+on rideshare launches. It provides business-rule-driven pricing, booking and
+payment workflows, and operational tools for reviewing and managing launch
+manifests.
+
+## Scope
+
+This is the final Milestone 1 requirements specification and sprint report for
+OrbitBook, dated 19 October 2026. It describes the product scope, business
+rules, functional requirements, complete use cases, implementation overview,
+acceptance checks, known limitations, and team contributions. Business rules
+and limitations are documented against the delivered application.
+
+## Intended users
+
+The intended users are satellite payload customers, launch manifest managers,
+and compliance reviewers. Customers use booking and account features; launch
+manifest managers use operational pages; compliance reviewers are intended to
+review sensitive payload bookings. Current compliance endpoints are not
+restricted to an authenticated compliance officer.
+
+# Product Overview
 
 OrbitBook is a Spring MVC web application for reserving satellite payload space
-on rideshare launches. A customer can request a price quote, create a booking,
-pay its balance, cancel it, or rebook it after a sufficiently long launch
-delay. Bookings involving export-controlled or hazardous payloads enter a
-compliance review queue.
+on rideshare launches. Customers can create accounts, browse launches, request
+price quotes, take an Apollo timeline quiz, create and manage bookings, and
+maintain a profile. Launch manifest managers can review bookings and manage
+launch manifests, including bumping payloads, recording delays, and scrubbing
+launches. Bookings involving export-controlled or hazardous payloads also
+enter a compliance review queue.
 
 The application uses Spring Boot 3.1.3, Java 17, Spring MVC, Thymeleaf, Spring
 Data JPA, and an in-memory H2 database. The current UI is served at
@@ -48,41 +81,41 @@ Data JPA, and an in-memory H2 database. The current UI is served at
 
 # Specification Status and Sources
 
-This is a **draft derived from the implementation**, not the missing shared
-team specification. The repository contains no separate specification,
-decisions log, or sprint-report source at the time of writing. Accordingly:
+This final specification was checked against the OrbitBook source, the project
+checklist, and the repository history through 19 October 2026. Business rules
+describe the behavior delivered in the application; the known-gaps section
+identifies limitations that remain in the final product.
 
-- Business rules in this document are descriptions of the current Java
-  implementation, not confirmation that the team approved those values.
-- The project checklist is used as the source for planned ownership and
-  outstanding tasks.
-- Git history is used as evidence of recorded project activity. It does not
-  prove the full scope of a person's contribution.
-- The team still needs to review and settle any open business-rule questions
-  before treating this draft as final.
 
 # Stakeholders and Roles
 
 - **Customer / payload operator:** Requests quotes and manages bookings.
-- **Launch manifest manager:** A sample user role exists, but a dedicated
-  manifest-management screen and role-enforced access are not present in the
-  current application.
+- **Launch manifest manager:** Can access manager pages and perform
+  service-guarded manifest operations when logged in with the manager role.
 - **Compliance officer:** A sample user role exists, and the application
-  provides a pending-review screen with approve and reject actions. The screen
-  is not protected by sign-in or role-based access control.
+  provides a pending-review screen with approve and reject actions. The
+  compliance endpoints do not currently enforce sign-in or role-based access
+  control.
 
 # Scope
 
 ## Included in the current implementation
 
-- View seeded launch and booking records and filter bookings by customer name.
+- Register, log in, log out, and update account profile details.
+- Browse launches with capacity summaries and view/filter bookings.
 - Calculate booking quotes using mass, payload size, destination orbit, and
-  eligible discounts.
+  eligible discounts, including a one-use quiz discount.
 - Create bookings subject to launch-date, scrubbed-status, and payload-mass
   capacity checks.
 - Collect a deposit, track the balance due date, and accept balance payment.
 - Calculate cancellation refunds and allow rebooking for launches delayed
   more than 14 days.
+- Review bookings awaiting manifest review, confirm or deny them, and view
+  launch manifests with active bookings and remaining capacity.
+- Bump the lowest-priority booking, delay launches, and scrub launches with
+  refunds for active bookings.
+- Take an Apollo timeline quiz; a perfect score earns a 5% discount applied
+  automatically to the user's next booking.
 - Route export-controlled or hazardous-material bookings to compliance review.
 - Approve or reject pending compliance reviews and automatically release
   expired reviews.
@@ -90,88 +123,506 @@ decisions log, or sprint-report source at the time of writing. Accordingly:
 
 ## Not included in the current implementation
 
-- User sign-in, authentication, or role-based authorization.
-- A launch manifest manager screen for creating or editing launches.
 - Persistent production storage; the configured H2 database is in memory.
 - An insurance pricing, policy, or claims workflow; the current booking form
   records an insured flag.
-
-# Functional Requirements
-
-These requirements restate behavior that can be observed in the current
-application. They are not a replacement for the team's original requirements
-or use cases.
-
-1. **Launch and booking views:** The bookings page shall show launch details
-   and bookings, and allow filtering bookings by customer name.
-2. **Price quotes:** The application shall validate positive payload mass,
-   payload size of at least one unit, and a supported orbit before returning a
-   quote.
-3. **Booking creation:** The application shall reject a scrubbed launch, a
-   launch whose date is not in the future, and a booking that exceeds the
-   launch's remaining mass capacity. Cancelled bookings do not count toward
-   the capacity total.
-4. **Deposits and balances:** A new booking shall record a 20% deposit and set
-   its balance due date to 90 days before launch, or to the booking date if
-   that deadline has already passed. A pending booking may be paid only after
-   any required compliance review is no longer pending.
-5. **Cancellations:** The application shall reject cancellation of completed
-   or already cancelled bookings and record the refund amount for an eligible
-   cancellation.
-6. **Rebooking:** The application shall permit a no-charge rebooking only
-   when the original launch's recorded delay is greater than 14 days, and
-   shall validate that the replacement launch is open and has capacity.
-7. **Compliance review:** A booking flagged as export-controlled or containing
-   hazardous material shall enter pending review with a deadline seven days
-   after booking. A reviewer may approve or reject it. Pending reviews past
-   their deadline shall be auto-released by a scheduled check.
-8. **Sample data:** On startup, the application shall seed example launches
-   and users for a customer, launch manifest manager, and compliance officer.
+- A launch-creation/editing screen; the launch-management pages operate on
+  existing launches.
+- A production-grade password hashing or account recovery/administrator
+  unlock workflow.
 
 # Implemented Business Rules
 
-The following values and behavior are read from `PricingServiceImpl`,
-`BookingServiceImpl`, `CancellationServiceImpl`, and the compliance-review
-service. They must be checked against the team's agreed BR1-BR10 decisions.
+These numbered rules define the final documented OrbitBook behavior for this
+deliverable.
 
-## Pricing
+## Pricing and quiz
 
-- Base price is the payload mass rounded up to the next whole kilogram,
-  multiplied by **$10,000 per kg**.
-- Each size unit above the first adds a surcharge equal to **15% of the base
-  price**.
-- LEO uses a **1.0** multiplier; GTO uses a **1.5** multiplier.
-- Discounts are applied successively: **15% loyalty** for at least three
-  completed launches, **5% quiz** when eligible, and **2% Friday** when the
-  booking date is Friday.
-- The final quote is rounded to cents.
+- **BR-01 — Mass price:** Payload mass must be positive. Billable mass is
+  rounded up to a whole kilogram and multiplied by $10,000 per kg.
+- **BR-02 — Payload size:** Size must be at least 1U. Each unit beyond the
+  first adds a surcharge of 15% of the base mass price.
+- **BR-03 — Orbit multiplier:** LEO uses 1.0 and GTO uses 1.5; any other orbit
+  is rejected.
+- **BR-04 — Loyalty discount:** Customers with at least three completed
+  launches receive a 15% discount.
+- **BR-05 — Quiz discount:** A perfect Apollo timeline quiz earns a 5%
+  discount. The discount is account-associated, automatically applied to the
+  next booking, and usable only once per account.
+- **BR-06 — Friday discount:** A booking dated Friday receives a 2% discount.
+- **BR-07 — Discount calculation and rounding:** Eligible discounts are
+  applied successively to the running price after the orbit multiplier. The
+  final quote is rounded to cents.
 
-## Payments, cancellation, and rebooking
+## Booking, capacity, and cancellation
 
-- The deposit is **20%** of the quoted total, rounded to cents.
-- The balance due date is **90 days before launch**, but never earlier than
-  the booking date.
-- If balance payment is attempted after its due date, the booking is cancelled
-  and the deposit is retained.
-- The cancellation fee rate is based on days before launch:
-  - 180 days or more: **10%**
-  - 90-179 days: **30%**
-  - 30-89 days: **60%**
-  - 0-29 days: **90%**
-- The cancellation fee is applied to the amount paid. The amount retained is
-  at least the original 20% deposit. The refund is the amount paid minus the
-  retained amount, with a floor of zero.
-- When the recorded launch delay is **more than 14 days**, cancellation
-  returns the amount paid, and no-charge rebooking is permitted. Exactly 14
-  days does not meet the implemented threshold.
+- **BR-08 — Deposit and due date:** A booking records a 20% deposit, rounded
+  to cents. The balance is due 90 days before launch; if that date is already
+  past at booking time, the due date is the booking date.
+- **BR-09 — Missed balance:** Paying after the balance due date cancels the
+  booking and retains the deposit.
+- **BR-10 — Cancellation fee schedule:** The fee rate is 10% at least 180 days
+  before launch, 30% at 90-179 days, 60% at 30-89 days, and 90% at 0-29 days.
+- **BR-11 — Cancellation refund:** The fee is calculated from amount paid.
+  The amount retained is at least the original deposit. Refund is amount paid
+  minus amount retained, floored at zero and rounded to cents.
+- **BR-12 — Capacity:** Active booking mass must not exceed launch maximum
+  mass. Cancelled bookings do not count toward used capacity.
+- **BR-13 — Booking availability:** New bookings and replacement launches
+  require a launch date in the future and a launch not marked SCRUBBED.
+- **BR-14 — Long-delay cancellation/rebooking:** A recorded delay greater than
+  14 days entitles the customer to a full refund of amount paid on
+  cancellation, or a no-charge rebooking to an available future launch with
+  capacity. A delay of exactly 14 days does not qualify.
 
-## Compliance
+## Compliance and account access
 
-- Export-controlled or hazardous-material bookings are assigned a review
-  deadline seven days after creation.
-- A rejection or an expired review cancels the booking and sets its refund to
-  the amount paid.
-- A scheduler checks for expired reviews every 60 seconds.
+- **BR-15 — Compliance review:** Export-controlled or hazardous-material
+  bookings require review and receive a deadline seven days after creation.
+  A pending review blocks balance payment.
+- **BR-16 — Compliance rejection/expiry:** Rejection or deadline expiry
+  cancels the booking and refunds amount paid. The scheduler checks expired
+  reviews every 60 seconds; approve/reject requests also detect expired
+  deadlines.
+- **BR-17 — Registration identity:** Email is trimmed, lowercased, validated
+  for basic email syntax, and unique. Self-registration creates CUSTOMER
+  accounts only.
+- **BR-18 — Credential fields:** Name is required and 2-50 characters.
+  Password must contain at least eight characters, including a letter and a
+  digit. The current implementation stores a salted SHA-256 hash.
+- **BR-19 — Login lockout:** Five consecutive failed password attempts lock
+  the account. Successful login resets the failed-attempt counter. The
+  implementation does not impose the example handout's 15-minute window.
+- **BR-20 — Profile changes:** Name and email edits use registration
+  validation and cannot claim another user's email. Changing a password
+  requires the current password and a valid new password.
+- **BR-21 — Access control:** Launch browsing requires a logged-in user.
+  Manifest operations require the LAUNCH_MANIFEST_MANAGER role. Compliance
+  endpoints currently have no corresponding authorization guard.
+
+## Manifest and launch operation
+
+- **BR-22 — Manifest review:** Only a manager may confirm or deny bookings
+  awaiting review. Confirmation requires a non-scrubbed launch within
+  capacity. Denial cancels the booking and refunds amount paid.
+- **BR-23 — Bumping:** The most recently made active booking is treated as
+  lowest priority. Bumping cancels it and records a refund of amount paid plus
+  10% compensation.
+- **BR-24 — Delay and scrub:** Delay increments must be 1-365 days and add to
+  the recorded delay. A scrubbed launch cannot be delayed or scrubbed again.
+  Scrubbing cancels active bookings and refunds amount paid.
+
+# Functional Requirements
+
+These requirements describe the current application, with important security
+limitations called out rather than treated as intended behavior.
+
+| ID | Requirement | Related use cases |
+|---|---|---|
+| FR-01 | The application shall display bookings and allow filtering by customer name. | UC-16 |
+| FR-02 | The application shall calculate a quote from validated mass, size, orbit, and eligible discounts. | UC-05 |
+| FR-03 | The application shall reject booking on unavailable launches or bookings exceeding remaining capacity. | UC-06 |
+| FR-04 | The application shall record deposits/balance due dates, accept eligible balance payment, and cancel missed balances. | UC-06, UC-07 |
+| FR-05 | The application shall calculate cancellation refunds and support qualifying delay refunds/rebooking. | UC-08, UC-09 |
+| FR-06 | The application shall route flagged bookings to compliance review and support approval, rejection, and expiry. | UC-06, UC-15 |
+| FR-07 | The application shall support registration, login/logout, lockout, profile edits, and password changes. | UC-01, UC-02, UC-03 |
+| FR-08 | The application shall show launch capacity summaries to logged-in users. | UC-04 |
+| FR-09 | The application shall provide manager-authorized booking review, manifest, bump, delay, and scrub operations. | UC-11, UC-12, UC-13, UC-14 |
+| FR-10 | The application shall offer an Apollo timeline quiz and apply a perfect-score discount to one later booking. | UC-05, UC-06, UC-10 |
+
+# Use Cases
+
+The following use cases are written against the current implementation.
+“System” means OrbitBook, not an actor. Alternative flows document observable
+validation and rule failures; unavailable-system flows are omitted. Business
+rule IDs refer to the implementation-derived rules above and remain subject
+to team approval.
+
+## Use case summary
+
+| ID | Name | Primary actor |
+|---|---|---|
+| UC-01 | Register Customer Account | Visitor |
+| UC-02 | Log In and Log Out | Registered User |
+| UC-03 | Edit Profile and Change Password | Logged-in User |
+| UC-04 | Browse Launches and Capacity | Logged-in User |
+| UC-05 | Request Booking Quote | Visitor or Customer |
+| UC-06 | Create Payload Booking | Visitor or Customer |
+| UC-07 | Pay Booking Balance | Customer |
+| UC-08 | Cancel Booking | Customer |
+| UC-09 | Rebook After Launch Delay | Customer |
+| UC-10 | Take Apollo Timeline Quiz | Logged-in User |
+| UC-11 | Review Manifest Booking | Launch Manifest Manager |
+| UC-12 | Inspect Manifest and Bump Booking | Launch Manifest Manager |
+| UC-13 | Delay Launch | Launch Manifest Manager |
+| UC-14 | Scrub Launch | Launch Manifest Manager |
+| UC-15 | Review Compliance Booking | Compliance Reviewer (role not enforced) |
+| UC-16 | View and Filter Bookings | Visitor or Customer |
+
+## UC-01 — Register Customer Account
+
+- **Actors:** Visitor.
+- **Preconditions:** Visitor does not have an account using the desired email.
+- **Trigger:** Visitor opens the registration page and submits the registration
+  form.
+- **Main flow:**
+  1. Visitor enters name, email, and password.
+  2. System normalizes the email and validates the name, email, and password
+     (BR-17, BR-18).
+  3. System checks that the normalized email is not already registered
+     (BR-17).
+  4. System creates a CUSTOMER account and stores a salted password hash
+     (BR-17, BR-18).
+  5. System redirects the visitor to the login page.
+- **Alternative flows:**
+  - **A1: Invalid name, email, or password (step 2):** System displays the
+    validation error and does not create an account (BR-17, BR-18).
+  - **A2: Duplicate email (step 3):** System displays an account-exists error
+    and does not create another account (BR-17).
+- **Postconditions:** Success: a CUSTOMER account exists and the visitor may
+  log in. Failure: no new account is created and the visitor sees an error.
+- **Business rules:** BR-17, BR-18.
+
+## UC-02 — Log In and Log Out
+
+- **Actors:** Registered User.
+- **Preconditions:** User has an account and is not currently logged in.
+- **Trigger:** User submits the login form, or selects Log out while logged in.
+- **Main flow:**
+  1. User enters email and password.
+  2. System normalizes the email and checks the account lock state and
+     password hash (BR-19).
+  3. System resets the failed-attempt count after successful authentication
+     (BR-19).
+  4. System creates a session and redirects the user to the profile page.
+  5. To log out, user selects Log out and the system invalidates the session.
+- **Alternative flows:**
+  - **A1: Invalid email/password (step 2):** System records a failed password
+    attempt when the account exists, displays a generic credential error, and
+    does not create a session (BR-19).
+  - **A2: Account locked (step 2):** System rejects login even when the
+    supplied password is correct and displays a locked-account error (BR-19).
+- **Postconditions:** Success: login establishes a session; logout invalidates
+  it. Failure: user remains unauthenticated.
+- **Business rules:** BR-19.
+
+## UC-03 — Edit Profile and Change Password
+
+- **Actors:** Logged-in User.
+- **Preconditions:** User has an active session and an existing account.
+- **Trigger:** User opens the profile page and submits a profile or password
+  change form.
+- **Main flow:**
+  1. User views current profile information.
+  2. User submits a new name/email or current and new passwords.
+  3. System validates fields, checks email uniqueness or verifies the current
+     password, and saves the requested change (BR-18, BR-20).
+  4. System redisplays the profile page with a success message.
+- **Alternative flows:**
+  - **A1: Invalid name/email or email belongs to another account (step 3):**
+    System displays an error and retains the existing profile (BR-17, BR-18,
+    BR-20).
+  - **A2: Current password is incorrect (step 3):** System refuses the change
+    and displays an error (BR-20).
+  - **A3: New password fails validation (step 3):** System refuses the change
+    and displays the password requirements (BR-18, BR-20).
+- **Postconditions:** Success: the selected profile fields or password hash
+  are updated. Failure: existing account data remains unchanged.
+- **Business rules:** BR-17, BR-18, BR-20.
+
+## UC-04 — Browse Launches and Capacity
+
+- **Actors:** Logged-in User.
+- **Preconditions:** User has an active session.
+- **Trigger:** User selects Launches in the navigation bar.
+- **Main flow:**
+  1. System verifies the user session (BR-21).
+  2. System lists launches with date, status, delay, maximum mass, used mass,
+     and remaining mass (BR-12, BR-21).
+  3. User reviews the launch information.
+- **Alternative flows:**
+  - **A1: User is not logged in (step 1):** The service rejects the request
+    because no authenticated user is available; launch capacity data is not
+    returned (BR-21).
+- **Postconditions:** Success: user sees capacity summaries. Failure: no
+  protected launch list is displayed.
+- **Business rules:** BR-12, BR-21.
+
+## UC-05 — Request Booking Quote
+
+- **Actors:** Visitor or Customer.
+- **Preconditions:** Bookings page is available; user has payload mass, size,
+  and target orbit details.
+- **Trigger:** User enters quote details and selects Get quote.
+- **Main flow:**
+  1. User enters customer name, mass, size, and orbit.
+  2. System validates the pricing inputs (BR-01 through BR-03).
+  3. System determines completed-launch loyalty eligibility, an optional
+     account's unused quiz discount, and Friday eligibility (BR-04 through
+     BR-06).
+  4. System calculates the quote and displays the amount (BR-07).
+- **Alternative flows:**
+  - **A1: Non-positive mass or size below 1U (step 2):** System rejects the
+    quote and displays a validation error (BR-01, BR-02).
+  - **A2: Unknown orbit (step 2):** System rejects the quote and identifies
+    the invalid orbit (BR-03).
+- **Postconditions:** Success: quote is shown without creating a booking.
+  Failure: no quote is produced.
+- **Business rules:** BR-01 through BR-07.
+
+## UC-06 — Create Payload Booking
+
+- **Actors:** Visitor or Customer.
+- **Preconditions:** At least one launch is present and the user has booking
+  details. Authentication is not enforced by the current booking endpoint.
+- **Trigger:** User submits the booking form.
+- **Main flow:**
+  1. User provides customer name, launch, mass, size, orbit, and optional
+     insurance/compliance flags.
+  2. System checks launch availability and remaining capacity (BR-12, BR-13).
+  3. System calculates total price using eligible discounts (BR-01 through
+     BR-07).
+  4. System records booking details, a 20% deposit, and balance due date
+     (BR-08).
+  5. If the payload is export-controlled or hazardous, system starts
+     compliance review and sets a seven-day deadline (BR-15).
+  6. If an account's quiz discount is used, system marks it spent after saving
+     the booking (BR-05).
+  7. System displays booking confirmation.
+- **Alternative flows:**
+  - **A1: Launch is scrubbed or no longer in the future (step 2):** System
+    refuses to create the booking (BR-13).
+  - **A2: Booking exceeds available mass capacity (step 2):** System refuses
+    the booking and reports remaining capacity (BR-12).
+  - **A3: Invalid price inputs (step 3):** System displays the validation
+    error and does not save the booking (BR-01 through BR-03).
+- **Postconditions:** Success: booking and deposit are recorded; compliance
+  review is pending when required. Failure: no booking is created.
+- **Business rules:** BR-01 through BR-08, BR-12, BR-13, BR-15.
+
+## UC-07 — Pay Booking Balance
+
+- **Actors:** Customer.
+- **Preconditions:** A pending booking has an unpaid balance.
+- **Trigger:** Customer selects Pay balance for the booking.
+- **Main flow:**
+  1. System loads the booking and verifies its status.
+  2. System ensures required compliance review is not pending (BR-15).
+  3. System checks the balance due date (BR-08, BR-09).
+  4. System records full payment and marks the booking paid.
+- **Alternative flows:**
+  - **A1: Booking is not pending (step 1):** System refuses payment and
+    reports that the booking has no payable balance.
+  - **A2: Compliance review is pending (step 2):** System refuses payment
+    until the review is resolved (BR-15).
+  - **A3: Balance due date has passed (step 3):** System cancels the booking,
+    keeps the deposit, and displays an error (BR-09).
+- **Postconditions:** Success: booking is paid. Failure: payment is not
+  accepted; a missed deadline cancels the booking and forfeits the deposit.
+- **Business rules:** BR-08, BR-09, BR-15.
+
+## UC-08 — Cancel Booking
+
+- **Actors:** Customer.
+- **Preconditions:** Booking exists and is neither already cancelled nor
+  completed.
+- **Trigger:** Customer selects Cancel for the booking.
+- **Main flow:**
+  1. System loads the booking and its launch.
+  2. System calculates days before launch and applies the applicable
+     cancellation/refund rules (BR-10, BR-11).
+  3. If launch delay exceeds 14 days, system refunds all amount paid (BR-14).
+  4. System records the refund and marks the booking cancelled.
+  5. If compliance review was pending, system cancels that review and clears
+     its deadline.
+- **Alternative flows:**
+  - **A1: Booking is already cancelled or completed (step 1):** System refuses
+    the cancellation.
+- **Postconditions:** Success: booking is cancelled and refund amount
+  recorded. Failure: booking remains unchanged.
+- **Business rules:** BR-10, BR-11, BR-14, BR-16.
+
+## UC-09 — Rebook After Launch Delay
+
+- **Actors:** Customer.
+- **Preconditions:** Existing booking is associated with a launch delayed
+  more than 14 days; replacement launch exists.
+- **Trigger:** Customer chooses Rebook and selects a replacement launch.
+- **Main flow:**
+  1. System checks original launch delay (BR-14).
+  2. System checks replacement launch is in the future and not scrubbed
+     (BR-13).
+  3. System verifies the replacement has sufficient capacity (BR-12).
+  4. System moves the booking to the replacement launch without an additional
+     charge.
+- **Alternative flows:**
+  - **A1: Original launch delay is 14 days or less (step 1):** System refuses
+    free rebooking (BR-14).
+  - **A2: Replacement launch is unavailable (step 2):** System refuses
+    rebooking (BR-13).
+  - **A3: Replacement launch lacks capacity (step 3):** System refuses
+    rebooking and reports remaining capacity (BR-12).
+- **Postconditions:** Success: booking references replacement launch with
+  no additional charge. Failure: original booking remains on its launch.
+- **Business rules:** BR-12, BR-13, BR-14.
+
+## UC-10 — Take Apollo Timeline Quiz
+
+- **Actors:** Logged-in User.
+- **Preconditions:** User has an account and is logged in.
+- **Trigger:** User selects Quiz, orders the events, and submits the answers.
+- **Main flow:**
+  1. System displays five Apollo-program events in mixed order.
+  2. User assigns a chronological position to every event.
+  3. System verifies user identity and answer count, then calculates the score.
+  4. System stores the quiz result.
+  5. If every event is correctly ordered, system makes one 5% discount
+     available (BR-05).
+  6. System displays the result and whether the user now has an unused
+     discount.
+- **Alternative flows:**
+  - **A1: User is not logged in (step 1):** System redirects to login.
+  - **A2: Not all events have a position (step 3):** System rejects the
+    submission and asks for every answer.
+  - **A3: Account has already spent its one-time discount (step 3):** System
+    rejects another quiz submission for a discount (BR-05).
+- **Postconditions:** Success: score is recorded; a perfect score creates an
+  unused discount unless the user already has one. Failure: no new result is
+  recorded for the invalid submission.
+- **Business rules:** BR-05.
+
+## UC-11 — Review Manifest Booking
+
+- **Actors:** Launch Manifest Manager.
+- **Preconditions:** Manager is logged in; a booking is awaiting manifest
+  review.
+- **Trigger:** Manager selects Confirm or Deny on the manifest dashboard.
+- **Main flow:**
+  1. System verifies the manager role (BR-21).
+  2. System loads the selected awaiting-review booking (BR-22).
+  3. Manager confirms or denies the booking.
+  4. On confirmation, system verifies launch is not scrubbed and mass use is
+     within capacity, then records confirmation (BR-12, BR-13, BR-22).
+  5. On denial, system cancels the booking and refunds amount paid (BR-22).
+- **Alternative flows:**
+  - **A1: User is not a manager (step 1):** System rejects the operation
+    (BR-21).
+  - **A2: Booking is missing or no longer awaiting review (step 2):** System
+    displays a rule error; no second decision is recorded (BR-22).
+  - **A3: Launch scrubbed or over capacity during confirmation (step 4):**
+    System refuses confirmation (BR-12, BR-13, BR-22).
+- **Postconditions:** Success: booking is confirmed, or denied and refunded.
+  Failure: its review state remains unchanged.
+- **Business rules:** BR-12, BR-13, BR-21, BR-22.
+
+## UC-12 — Inspect Manifest and Bump Booking
+
+- **Actors:** Launch Manifest Manager.
+- **Preconditions:** Manager is logged in; selected launch exists. To bump,
+  launch has at least one active booking.
+- **Trigger:** Manager opens a launch manifest and optionally selects Bump
+  lowest-priority booking.
+- **Main flow:**
+  1. System verifies manager role and displays active bookings, used mass,
+     remaining capacity, and launch status (BR-12, BR-21).
+  2. Manager selects Bump.
+  3. System selects the most recently made active booking, cancels it, and
+     records a refund of amount paid plus 10% compensation (BR-23).
+  4. System refreshes the manifest and capacity values.
+- **Alternative flows:**
+  - **A1: User is not a manager (step 1):** System rejects access (BR-21).
+  - **A2: No active booking exists (step 3):** System reports that there is
+    nothing to bump (BR-23).
+- **Postconditions:** Success: manager sees current manifest; a bump releases
+  capacity and records compensation. Failure: no booking is changed.
+- **Business rules:** BR-12, BR-21, BR-23.
+
+## UC-13 — Delay Launch
+
+- **Actors:** Launch Manifest Manager.
+- **Preconditions:** Manager is logged in; launch exists and is not scrubbed.
+- **Trigger:** Manager submits a delay in days from the launch manifest page.
+- **Main flow:**
+  1. System verifies manager role (BR-21).
+  2. Manager enters the delay increment.
+  3. System validates 1-365 days, adds it to the existing delay, and marks the
+     launch delayed (BR-24).
+  4. System displays the updated launch status and total delay.
+- **Alternative flows:**
+  - **A1: User is not a manager (step 1):** System rejects the operation
+    (BR-21).
+  - **A2: Delay is outside 1-365 days (step 3):** System displays a rule
+    violation without changing the launch (BR-24).
+  - **A3: Launch is scrubbed (step 3):** System refuses the delay (BR-24).
+- **Postconditions:** Success: accumulated delay and status are saved.
+  Failure: launch delay and status are unchanged.
+- **Business rules:** BR-21, BR-24.
+
+## UC-14 — Scrub Launch
+
+- **Actors:** Launch Manifest Manager.
+- **Preconditions:** Manager is logged in; launch exists and is not already
+  scrubbed.
+- **Trigger:** Manager selects Scrub launch and confirms the action.
+- **Main flow:**
+  1. System verifies manager role (BR-21).
+  2. Manager confirms the scrub operation.
+  3. System cancels every active booking and records a refund equal to amount
+     paid (BR-24).
+  4. System marks the launch SCRUBBED and displays confirmation.
+- **Alternative flows:**
+  - **A1: User is not a manager (step 1):** System rejects the operation
+    (BR-21).
+  - **A2: Launch is already scrubbed (step 2):** System refuses another scrub
+    (BR-24).
+- **Postconditions:** Success: launch is scrubbed and active bookings have
+  full recorded refunds. Failure: launch and bookings remain unchanged.
+- **Business rules:** BR-21, BR-24.
+
+## UC-15 — Review Compliance Booking
+
+- **Actors:** Compliance Reviewer. The current endpoints do not enforce a
+  compliance-officer role.
+- **Preconditions:** A booking is pending compliance review.
+- **Trigger:** Reviewer opens the compliance queue and selects Approve or
+  Reject; alternatively, the scheduled expiry check runs.
+- **Main flow:**
+  1. System displays pending bookings and their compliance flags/deadlines.
+  2. Reviewer selects Approve or Reject.
+  3. System verifies booking is still pending and checks its deadline
+     (BR-15, BR-16).
+  4. On approval, system marks review approved and clears deadline.
+  5. On rejection, system cancels booking, refunds amount paid, and clears the
+     deadline (BR-16).
+  6. Independently, the scheduler releases pending reviews whose deadlines
+     have expired, cancels their bookings, and refunds amount paid (BR-16).
+- **Alternative flows:**
+  - **A1: Booking is not pending (step 3):** System rejects the action.
+  - **A2: Deadline has expired (step 3):** System auto-releases the booking
+    instead of approving/rejecting it (BR-16).
+  - **A3: No reviews are pending (step 1):** System displays an empty queue.
+- **Postconditions:** Success: review and booking state reflect approval,
+  rejection, or timed release. Failure: no unauthorized reviewer restriction
+  is currently applied; this is a documented implementation gap.
+- **Business rules:** BR-15, BR-16.
+
+## UC-16 — View and Filter Bookings
+
+- **Actors:** Visitor or Customer.
+- **Preconditions:** Bookings page is available.
+- **Trigger:** User opens `/bookings`, optionally entering a customer name in
+  the filter form.
+- **Main flow:**
+  1. System displays available launches and the booking list.
+  2. User enters a customer name and submits the filter.
+  3. System displays bookings matching that customer name.
+- **Alternative flows:**
+  - **A1: Filter is blank (step 2):** System displays all bookings.
+  - **A2: No booking matches the filter (step 3):** System displays an empty
+    result list.
+- **Postconditions:** Success: the requested list is displayed. Failure:
+  persistent data is unchanged.
+- **Business rules:** None beyond current list/filter behavior.
 
 # Data and Application Design
 
@@ -181,14 +632,22 @@ service. They must be checked against the team's agreed BR1-BR10 decisions.
   insurance and compliance flags, pricing and payment amounts, booking and
   balance dates, status, and refund.
 - **User:** Name, unique email, and a role value (`CUSTOMER`,
-  `LAUNCH_MANIFEST_MANAGER`, or `COMPLIANCE_OFFICER`).
+  `LAUNCH_MANIFEST_MANAGER`, or `COMPLIANCE_OFFICER`), plus authentication
+  data such as a password hash, failed-login count, and lock state.
+- **Quiz result:** User, score, perfect-score flag, whether the earned discount
+  has been used, and quiz date.
+- **Manifest review state:** Booking-level review status for awaiting review,
+  confirmed, denied, or bumped bookings.
 - **Compliance status:** `NOT_REQUIRED`, `PENDING`, `APPROVED`, `REJECTED`,
   `CANCELLED`, or `AUTO_RELEASED`.
 
-Spring MVC controllers serve Thymeleaf pages. Spring Data repositories use
-JPA entities backed by the configured in-memory H2 database. Startup sample
-data includes scheduled, delayed, and scrubbed launches, example users, a
-customer's completed bookings, and a pending compliance booking.
+Spring MVC controllers serve Thymeleaf pages for accounts, profiles, launch
+browsing, bookings, quiz results, compliance reviews, and manifest management.
+Service-layer role guards enforce manager access to manifest operations.
+Spring Data repositories use JPA entities backed by the configured in-memory
+H2 database. Startup sample data includes scheduled, delayed, and scrubbed
+launches, example users, a manager account, a customer's completed bookings,
+and a pending compliance booking.
 
 # Acceptance Checks
 
@@ -197,6 +656,13 @@ They are suggested validation scenarios, not evidence that a test suite has
 already passed.
 
 - Start the application and confirm `/` redirects to `/bookings`.
+- Register a customer with valid credentials; confirm malformed email,
+  duplicate email, invalid password, and invalid name are rejected.
+- Confirm five failed sign-ins lock an account, a logged-in user can update
+  profile details/change password, and a non-manager cannot invoke manifest
+  manager service operations.
+- Browse launches while logged in and verify capacity summaries reflect
+  active bookings, excluding cancelled bookings.
 - Confirm the seeded launch list includes scheduled, delayed, and scrubbed
   launches and that seeded bookings appear.
 - Request a quote using valid mass, size, and orbit; confirm invalid mass,
@@ -209,86 +675,174 @@ already passed.
   that approval, rejection, and expiry update the booking and refund state.
 - Confirm a delay greater than 14 days enables the implemented cancellation
   refund and rebooking behavior; confirm a delay of exactly 14 days does not.
+- Confirm a perfect quiz earns a 5% discount, it is applied on the next
+  booking, and the account cannot use it again.
+- Confirm a manifest manager can confirm/deny eligible bookings, bump the
+  most recently booked active payload with 10% compensation, add a valid
+  delay, and scrub a launch with full refunds.
 
-# Known Gaps and Decisions Requiring Confirmation
+# Known Product Limitations
 
-- The shared team specification and its Decisions section were not present in
-  the repository. This draft cannot certify that all business-rule questions
-  are settled.
-- No login or role enforcement is implemented; the compliance page itself
-  notes that it has no sign-in or role-based access control.
-- The project checklist assigns login, roles/navigation, and launch/manifest
-  screens to Omar as outstanding work.
-- The checklist assigns standalone pricing logic and booking/payment/
-  cancellation/rebooking completion to Nate as outstanding work, even though
-  pricing and some booking logic are already present in the repository. The
-  checklist status should be reconciled by the team rather than silently
-  changed based on code inspection.
+
+- Registration/login and service-layer manager role checks are implemented.
+  However, the compliance controller/actions do not currently enforce a
+  compliance-officer role, and the compliance template itself warns that the
+  screen has no sign-in or role-based access control. Navigation visibility
+  alone should not be treated as authorization.
+- Booking routes do not enforce authentication or ownership. The creation
+  service uses the session user ID for a quiz discount but does not currently
+  attach that account to the saved `Booking`; booking actions are therefore
+  not restricted to the booking's customer.
+- Rebooking checks launch delay, date, scrubbed status, and capacity, but does
+  not currently verify the booking is still active before moving it.
+- The account lockout has no documented self-service recovery or administrator
+  unlock workflow.
+- Passwords currently use salted SHA-256 as a course-project implementation;
+  the source itself notes that a production application should use a dedicated
+  password-hashing algorithm such as BCrypt.
+- The newly added manifest flow manages existing launches; creation/editing
+  of launches is not present in the reviewed screens.
+- The original checklist marked pricing and booking/payment/cancellation/
+  rebooking work outstanding even though the implementation is now present.
+  The team should reconcile that historical status with its own validation.
+- Booking actions do not currently verify that the signed-in user owns the
+  booking identified by a request. The booking page also displays the full
+  booking list unless a customer-name filter is applied.
 - Insurance is recorded as a booking flag; no insurance price or claim
   behavior was found in the current implementation.
 - The configured H2 database is in-memory, so data does not persist across
   application restarts.
-- Final BR1-BR10 values, edge cases, use cases, and acceptance criteria need
-  approval against the shared spec.
+- The documented rules reflect the delivered implementation and product
+  decisions recorded for this final deliverable.
 
-# Sprint Report
+# Appendix A — Maximus Upton Detailed Contribution
 
-**Reporting date:** 15 October 2026  
-**Evidence:** Team checklist supplied for this task and repository commit
-history through 14 October 2026.
+My main code contributions were adding the user/role foundation and building
+the booking insurance and compliance-review workflow on top of the existing
+booking application. I also corrected the database mapping for the user
+entity and prepared the project's run guide and this report. The feature
+summary below reflects code recorded in my commits; it does not claim
+ownership of the earlier booking, pricing, and cancellation foundation.
 
-## Progress observed
+## User accounts, roles, and booking relationships
 
-- **Project setup and data model:** The Spring Boot skeleton, launch/booking
-  entities, repositories, and startup sample data are present.
-- **Booking foundation:** Existing commits record pricing, cancellation,
-  booking, deposit/balance, capacity checks, and the bookings screen.
-- **User and compliance foundation:** Existing commits record sample user
-  roles/accounts, insurance/compliance workflow work, and a later user-class
-  bug fix. The repository includes the compliance queue, approval/rejection,
-  and scheduled deadline release.
-- **Maximus documentation objective:** The README has been expanded with
-  setup, run/test commands, screen overview, database settings, project
-  structure, and implementation notes. This draft provides the title page,
-  revision history, contents, glossary, and sprint report intended for the
-  combined PDF.
+I added a JPA `User` entity with a generated identifier, required name and
+email fields, and a role stored as an enum. Email is unique so a person has a
+stable account key. I introduced the `UserRole` values `CUSTOMER`,
+`LAUNCH_MANIFEST_MANAGER`, and `COMPLIANCE_OFFICER`, then added repository
+lookups for finding users by email or role.
 
-Git history records activity by MaxUpton on 13-14 October for sample users,
-roles, insurance/compliance, and a user-class bug fix; activity by
-NathanielGaines records earlier setup, pricing, booking, cancellation, sample
-data, and booking-screen work. These are commit records only, not a complete
-measure of team contribution.
+I linked bookings to a user with a JPA relationship while retaining the
+existing customer-name field and name-based booking lookups. That let the
+application begin associating a booking with a customer record without
+discarding the name-based behavior the booking page already used.
 
-## Checklist status from the supplied plan
+I extended startup setup to seed example accounts for a customer, a launch
+manifest manager, and a compliance officer. The setup checks for an existing
+email before inserting each sample user, avoiding duplicate sample accounts
+when startup setup runs again against an existing database. The sample
+customer's completed bookings are connected to that user record.
 
-- **Maximus — README (install/run):** Completed in this documentation update.
-- **Maximus — title page, revision history, contents, glossary, sprint report:**
-  Drafted in this combined document.
-- **Maximus — combine spec and sprint report into one PDF:** This document is
-  the source for the generated combined PDF; its specification remains a
-  repository-based draft pending team review.
-- **Omar — GitHub access confirmation, login/roles/navigation, launch list and
-  manifest-manager features:** Marked unchecked in the supplied checklist.
-- **Nate — pricing logic and booking/deposit/balance/cancellation/rebooking
-  work:** Marked unchecked in the supplied checklist; reconcile this status
-  against the existing implementation and team validation.
-- **All — settle business rules, watch assigned videos, write use cases, commit
-  and push work, and run/click through each part:** Marked unchecked in the
-  supplied checklist.
-- **Final submission work:** Final merge and full-app run, video recording,
-  PDF finalization, project zip cleanup, and Canvas upload/check were marked
-  unchecked in the supplied checklist.
+## Insurance and compliance data on bookings
 
-## Risks and next actions
+I extended the booking model to persist the insurance choice, export-control
+and hazardous-material flags, a typed compliance status, and an optional
+review deadline. The compliance status distinguishes bookings that do not
+need review from those pending, approved, rejected, cancelled, or automatically
+released. I wired the booking form and controller through to the service so
+these booking flags are stored when a customer creates a booking.
 
-1. Compare this implementation-based draft with the shared spec and replace
-   or correct any inferred requirement before submission.
-2. Record the team's final Decisions-section answers and author-approved use
-   cases.
-3. Reconcile checklist status with completed and validated work, especially
-   pricing and booking logic.
-4. Complete the remaining integration, merge, demo, packaging, and submission
-   tasks in the team checklist.
+When either export-controlled or hazardous-material status is selected, the
+booking service marks the review pending and sets a deadline seven days ahead.
+The existing deposit flow still runs, while the balance-payment service
+refuses payment until the required review is no longer pending. Cancelling a
+booking clears its review deadline and changes a still-pending compliance
+state to cancelled.
+
+## Reviewer workflow and automatic release
+
+I added a compliance page and controller to show pending reviews and provide
+approve and reject actions. The review service validates that a booking exists
+and is still pending before applying an action. Approval clears the deadline.
+Rejection cancels the booking, clears the deadline, and records a refund equal
+to the amount already paid.
+
+I added scheduled expiry handling: the application checks for overdue pending
+reviews once per minute. When a review deadline has expired, the booking is
+automatically released, marked cancelled with an `AUTO_RELEASED` compliance
+status, and refunded for the amount paid. The approval and rejection paths
+also check the deadline directly, so a reviewer cannot act on a review that
+has already expired while waiting for the next scheduled check.
+
+## User entity mapping correction
+
+In a follow-up fix, I mapped the user entity to the explicit database table
+name `orbit_users`. This makes the entity's table mapping deliberate rather
+than relying on a default table name.
+
+## Documentation and handoff
+
+I expanded the README with Java/Maven Wrapper prerequisites and commands,
+application URLs, a summary of the bookings and compliance screens, H2
+connection settings, the source directory layout, and a brief explanation of
+the pricing and booking workflow. I also prepared this final specification
+and sprint report, documenting the delivered implementation, requirements,
+use cases, and sprint contributions.
+
+
+
+# Appendix B: Implementation Changes Since 15 October
+
+The following files and workflows were added or materially expanded in commits
+after the initial report. This inventory summarizes implementation evidence
+through 19 October 2026.
+
+## Account registration, login, and profile
+
+- Added `AuthController`, `SessionUser`, and `WebAdvice` for login,
+  registration, logout, session identity, shared page context, and displaying
+  service rule violations.
+- Added `AuthService`/`AuthServiceImpl`, `CredentialValidator`,
+  `PasswordHasher`, `ProfileService`/`ProfileServiceImpl`, and
+  `AuthException` for account rules and profile operations.
+- Extended `User` with authentication state and updated login/register/profile
+  Thymeleaf pages. Added failed-login tracking and account lockout.
+- Registration creates customer accounts; account profile screens allow name
+  and email edits and password changes.
+
+## Launch browsing and manifest management
+
+- Added `LaunchController` and the launch-browsing page, with
+  `CapacityCalculator` and `LaunchSummary` to report used and remaining mass.
+- Added manifest controller, service, and view models for manager dashboard,
+  booking review, and per-launch manifest pages.
+- Added `RoleGuard` for manager-only manifest service operations.
+- Added manager actions to confirm or deny pending bookings, bump the latest
+  active booking with 10% compensation, delay a launch by 1-365 days, and scrub
+  a launch with refunds for active bookings.
+- Added the shared navigation fragment and pages for launches, manifests,
+  manager launch details, and feedback messages. Existing booking data gained
+  manifest-review fields.
+
+## Apollo timeline quiz and booking discount
+
+- Added `QuizResult` and its repository to persist attempts and discount-use
+  state.
+- Added `QuizService`/`QuizServiceImpl` and `QuizController`, plus quiz and
+  result pages. A perfect ordering of the five events earns one 5% discount
+  per account.
+- Updated booking quote and creation flows to detect an unused quiz discount,
+  apply it automatically, and mark it consumed only after saving the
+  discounted booking.
+
+## Additional updates in this period
+
+- Added a seeded launch-manifest-manager account through `ManagerSetup`.
+- Updated `BookingController`, `BookingService`, `BookingServiceImpl`,
+  `LaunchService`, `LaunchServiceImpl`, `Booking`, `User`, and the booking page
+  to connect the new account, launch, manifest, and quiz flows.
+- The working tree also contains a modified Maven Wrapper script; this report
+  does not infer a behavioral change from that file alone.
 
 # Glossary
 
@@ -302,13 +856,53 @@ measure of team contribution.
   `GTO` orbit option.
 - **H2:** The relational database used by the application in this project;
   the configured instance is in memory.
+- **Launch manifest:** The active set of payload bookings assigned to a
+  particular launch.
+- **Manifest manager:** A user with the `LAUNCH_MANIFEST_MANAGER` role who may
+  review bookings and perform launch operations.
 - **LEO:** Low Earth Orbit, represented in the application by the `LEO` orbit
   option.
+- **Payload bump:** Removal of the lowest-priority active booking from a
+  launch, with the current implementation recording a refund plus 10%
+  compensation.
 - **Payload:** The satellite or other customer cargo whose mass, size, orbit,
   and compliance attributes are recorded on a booking.
+- **Quiz discount:** A one-time 5% discount associated with a perfect Apollo
+  timeline quiz result.
 - **Scrubbed launch:** A launch marked `SCRUBBED`; the current booking logic
   rejects new bookings for it.
 - **Sprint:** A time-boxed project period for delivering and validating
   planned work.
 - **U (unit):** The size unit entered for a payload; the current price
   calculation charges a surcharge for each unit above the first.
+# Sprint Report
+
+**Reporting date:** 19 October 2026
+**Evidence:** Team checklist and repository commit history through 19 October
+2026.
+
+## Role and task assignments
+
+- **Maximus Upton — data/setup and compliance:** Start from the course skeleton;
+  create entities, repositories, and sample data; implement insurance and
+  compliance workflow; prepare README and project report.
+- **Omar Adil — accounts and launch operations:** Implement login, roles, and
+  navigation; add launch browsing and manifest-manager screens/actions.
+- **Nathaniel Gaines — booking and pricing:** Implement pricing and booking,
+  deposit/balance, cancellation, and rebooking logic.
+
+## Contributions and status
+
+The repository records Maximus's user/role foundation, sample accounts,
+insurance/compliance workflow, user mapping fix, and documentation; Omar's
+registration/login/profile, validation/lockout, launch-capacity, and
+manager-guarded manifest operations; and Nate's pricing/booking/cancellation
+foundation, sample data, and later quiz/discount workflow. Commit history is
+evidence of committed work, not a complete measure of individual effort.
+
+The repository now contains implementations for most scheduled feature tasks;
+the team should validate them against the approved Milestone 0.2 specification
+and reconcile the original checkbox list. This report cannot verify final
+business-rule sign-off, video completion, final merge, zip cleanup, Canvas
+upload, GitHub access confirmation, or the live demonstration. Those remain
+team-owned submission/review actions.

@@ -1,26 +1,26 @@
 # OrbitBook
 
-OrbitBook is a Spring MVC application for booking satellite payload space on
-rideshare launches. It supports pricing quotes, bookings and payments,
-cancellations and rebooking, and a compliance-review workflow.
+OrbitBook is a CptS 422 Spring MVC application for reserving satellite payload
+space on rideshare launches. It supports account registration and login,
+launch browsing, pricing and booking, a one-time quiz discount, manifest
+operations, and compliance review.
 
 ## Team
 
+- Team NO
 - Omar Adil
 - Nathaniel Gaines
 - Maximus Upton
 
-Course project for CptS 422.
-
 ## Requirements
 
 - Java 17 or newer
-- No separate Maven installation is required; this project includes the Maven
-  Wrapper.
+- No separate Maven installation is required; the repository includes the
+  Maven Wrapper.
 
 ## Run locally
 
-From the repository root, start the Spring Boot application:
+From the repository root:
 
 **Windows**
 
@@ -35,41 +35,42 @@ From the repository root, start the Spring Boot application:
 ```
 
 When startup completes, open [http://localhost:8080](http://localhost:8080).
-The home page redirects to the bookings screen.
+The home page redirects to the bookings page.
 
-To run Maven's test phase (the current repository has no checked-in test
-sources):
+Run the Maven test phase with `.\mvnw.cmd test` on Windows or `./mvnw test` on
+macOS/Linux. There are currently no checked-in test sources.
 
-**Windows**
-
-```powershell
-.\mvnw.cmd test
-```
-
-**macOS or Linux**
-
-```shell
-./mvnw test
-```
-
-## Available screens
+## Using the application
 
 - **Bookings** (`/bookings`): view bookings, filter by customer, request a
-  price quote, create a booking, pay its balance, cancel it, or rebook it to a
-  different launch.
-- **Compliance reviews** (`/compliance`): review pending compliance bookings,
-  approve or reject them. A scheduled check releases reviews that have passed
-  their deadline.
+  quote, create a booking, pay its balance, cancel it, or rebook after a
+  qualifying launch delay. The current booking endpoints do not require login.
+- **Register / Log in** (`/register`, `/login`): create a customer account or
+  sign in. Five consecutive failed password attempts lock an account.
+- **Profile** (`/profile`): while signed in, update name/email or change the
+  password using the current password.
+- **Launches** (`/launches`): while signed in, browse launch status, delay,
+  capacity, used mass, and remaining mass.
+- **Quiz** (`/quiz`): while signed in, order five Apollo timeline events. A
+  perfect score earns a one-time 5% discount that is applied automatically
+  to the next booking made in that account's session.
+- **Manifest manager** (`/manifest`): manager accounts can review bookings,
+  inspect launch manifests, bump the lowest-priority active booking, delay a
+  launch, or scrub it. Manager operations enforce the manager role in the
+  service layer.
+- **Compliance reviews** (`/compliance`): review pending compliance bookings.
+  These endpoints currently do not enforce sign-in or a compliance-officer
+  role; do not expose this demo application as a production service.
 
-The application seeds example launch and user records at startup. Seed users
-represent a customer, launch manifest manager, and compliance officer; these
-records are sample data and do not provide login or role-based access control.
-The sample launches include scheduled, delayed, and scrubbed examples.
+The startup setup creates example launch/customer/compliance data and a
+development manifest-manager account. The manager demo account is defined by
+`setup/ManagerSetup.java`; its hard-coded development credentials must be
+changed before any non-demo deployment. Self-registration creates CUSTOMER
+accounts only.
 
 ## Database
 
-The application uses an in-memory H2 database. Its data is reset when the
-application restarts.
+The application uses an in-memory H2 database, so data resets on restart.
 
 - H2 console: [http://localhost:8080/h2-console](http://localhost:8080/h2-console)
 - JDBC URL: `jdbc:h2:mem:orbitbook`
@@ -81,21 +82,23 @@ application restarts.
 - `src/main/java/org/cpts422/orbitbook/controllers` — Spring MVC endpoints
 - `src/main/java/org/cpts422/orbitbook/entities` — JPA entities and enums
 - `src/main/java/org/cpts422/orbitbook/repositories` — Spring Data repositories
-- `src/main/java/org/cpts422/orbitbook/services` — booking, pricing,
-  cancellation, launch, and compliance logic
-- `src/main/java/org/cpts422/orbitbook/setup` — startup sample data and the
-  compliance-review scheduler
-- `src/main/resources/templates` — Thymeleaf pages
+- `src/main/java/org/cpts422/orbitbook/services` — business rules and
+  application workflows
+- `src/main/java/org/cpts422/orbitbook/setup` — sample data and scheduled
+  compliance-review expiry
+- `src/main/resources/templates` — Thymeleaf pages and shared fragments
 - `src/main/resources/application.properties` — application and H2 settings
 
-## Pricing and booking notes
+The final requirements specification, business rules, use cases, and sprint
+report are in
+[`docs/OrbitBook-Project-Spec-and-Sprint-Report.pdf`](docs/OrbitBook-Project-Spec-and-Sprint-Report.pdf);
+the editable source is
+[`docs/OrbitBook-Project-Spec-and-Sprint-Report.md`](docs/OrbitBook-Project-Spec-and-Sprint-Report.md).
 
-The current pricing implementation calculates a base price from payload mass,
-adds a surcharge for size units beyond the first, applies an orbit multiplier,
-then applies eligible loyalty, quiz, and Friday discounts. A booking charges
-20% upfront; the remaining balance and cancellation refund are handled by the
-booking and cancellation services.
+## Demo/security limitations
 
-For implementation details, see `PricingServiceImpl`,
-`BookingServiceImpl`, and `CancellationServiceImpl` under
-`src/main/java/org/cpts422/orbitbook/services`.
+This is a course-project demo, not a production deployment. Passwords use
+salted SHA-256 rather than a production password-hashing algorithm; there is
+no account recovery or administrator unlock flow; bookings do not currently
+enforce ownership; and compliance review lacks role-based authorization.
+Review these limitations before demonstrating or exposing the application.
