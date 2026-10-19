@@ -1,5 +1,6 @@
 package org.cpts422.orbitbook.controllers;
 
+import jakarta.servlet.http.HttpSession;
 import org.cpts422.orbitbook.services.BookingService;
 import org.cpts422.orbitbook.services.LaunchService;
 import org.springframework.stereotype.Controller;
@@ -43,10 +44,10 @@ public class BookingController {
     @PostMapping("/bookings/quote")
     public String getQuote(@RequestParam String customerName, @RequestParam double massKg,
                            @RequestParam int sizeUnits, @RequestParam String orbit,
-                           @RequestParam(defaultValue = "false") boolean quizDiscount,
-                           RedirectAttributes redirect) {
+                           HttpSession session, RedirectAttributes redirect) {
         try {
-            double quote = bookingService.getQuote(customerName, massKg, sizeUnits, orbit, quizDiscount, LocalDate.now());
+            double quote = bookingService.getQuote(customerName, SessionUser.idOrNull(session),
+                    massKg, sizeUnits, orbit, LocalDate.now());
             redirect.addFlashAttribute("message", "Quote for " + customerName + ": $" + String.format("%,.2f", quote));
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -58,14 +59,13 @@ public class BookingController {
     public String createBooking(@RequestParam String customerName, @RequestParam Long launchId,
                                 @RequestParam double massKg, @RequestParam int sizeUnits,
                                 @RequestParam String orbit,
-                                @RequestParam(defaultValue = "false") boolean quizDiscount,
                                 @RequestParam(defaultValue = "false") boolean insured,
                                 @RequestParam(defaultValue = "false") boolean exportControlled,
                                 @RequestParam(defaultValue = "false") boolean hazardousMaterial,
-                                RedirectAttributes redirect) {
+                                HttpSession session, RedirectAttributes redirect) {
         try {
-            bookingService.createBooking(customerName, launchId, massKg, sizeUnits, orbit, quizDiscount,
-                    insured, exportControlled, hazardousMaterial, LocalDate.now());
+            bookingService.createBooking(customerName, SessionUser.idOrNull(session), launchId, massKg,
+                    sizeUnits, orbit, insured, exportControlled, hazardousMaterial, LocalDate.now());
             redirect.addFlashAttribute("message", "Booking created. 20% deposit charged.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirect.addFlashAttribute("error", e.getMessage());
