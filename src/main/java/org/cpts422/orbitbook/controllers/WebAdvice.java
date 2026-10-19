@@ -10,11 +10,6 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-/**
- * Shared web plumbing, no business rules:
- *  - puts "currentUser" in every page's model (the navigation bar uses it)
- *  - shows any rule violation thrown by a service on a simple message page
- */
 @ControllerAdvice
 public class WebAdvice {
 

@@ -11,10 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/**
- * Traffic cop only: read request, call a service, pick a view.
- * All rules live in AuthService / ProfileService.
- */
 @Controller
 public class AuthController {
 

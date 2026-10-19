@@ -11,11 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/**
- * Manifest manager pages (UC-11 to UC-14). Traffic cop only: the services
- * check the user's role and apply every rule. A rule violation is shown by
- * WebAdvice.
- */
+
 @Controller
 public class ManifestController {
 
