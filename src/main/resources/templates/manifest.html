@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>OrbitBook - Manifest manager</title>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav}"></div>
+<h1>Manifest manager</h1>
+<p th:if="${message}" th:text="${message}" style="color: green;"></p>
+
+<h2>Bookings awaiting review</h2>
+<p th:if="${#lists.isEmpty(pendingBookings)}">Nothing to review.</p>
+<table border="1" cellpadding="4" th:unless="${#lists.isEmpty(pendingBookings)}">
+    <tr>
+        <th>ID</th><th>Customer</th><th>Launch</th><th>Mass (kg)</th>
+        <th>Orbit</th><th>Booked on</th><th>Paid</th><th>Decision</th>
+    </tr>
+    <tr th:each="booking : ${pendingBookings}">
+        <td th:text="${booking.id}"></td>
+        <td th:text="${booking.customerName}"></td>
+        <td th:text="${booking.launch.name}"></td>
+        <td th:text="${booking.massKg}"></td>
+        <td th:text="${booking.orbit}"></td>
+        <td th:text="${booking.bookingDate}"></td>
+        <td th:text="${booking.amountPaid}"></td>
+        <td>
+            <form th:action="@{/manifest/bookings/{id}/confirm(id=${booking.id})}" method="post" style="display:inline">
+                <button type="submit">Confirm</button>
+            </form>
+            <form th:action="@{/manifest/bookings/{id}/deny(id=${booking.id})}" method="post" style="display:inline">
+                <button type="submit">Deny</button>
+            </form>
+        </td>
+    </tr>
+</table>
+
+<h2>Launches</h2>
+<table border="1" cellpadding="4">
+    <tr><th>Name</th><th>Date</th><th>Status</th><th>Used / Max (kg)</th><th></th></tr>
+    <tr th:each="summary : ${launches}">
+        <td th:text="${summary.launch.name}"></td>
+        <td th:text="${summary.launch.launchDate}"></td>
+        <td th:text="${summary.launch.status}"></td>
+        <td th:text="${summary.massUsedKg} + ' / ' + ${summary.launch.maxMassKg}"></td>
+        <td><a th:href="@{/manifest/launches/{id}(id=${summary.launch.id})}">Manage</a></td>
+    </tr>
+</table>
+</body>
+</html>

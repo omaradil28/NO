@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Navigation bar. Presentation only: the services enforce who may do what. -->
+<nav th:fragment="nav">
+    <a th:href="@{/launches}">Launches</a> |
+    <a th:href="@{/bookings}">Bookings</a> |
+    <span th:if="${currentUser != null and currentUser.role.name() == 'LAUNCH_MANIFEST_MANAGER'}">
+        <a th:href="@{/manifest}">Manifest manager</a> |
+    </span>
+    <span th:if="${currentUser != null and currentUser.role.name() == 'COMPLIANCE_OFFICER'}">
+        <a th:href="@{/compliance}">Compliance</a> |
+    </span>
+    <span th:if="${currentUser != null}">
+        <a th:href="@{/profile}" th:text="${currentUser.name}">Profile</a> |
+        <a th:href="@{/logout}">Log out</a>
+    </span>
+    <span th:unless="${currentUser != null}">
+        <a th:href="@{/login}">Log in</a> |
+        <a th:href="@{/register}">Register</a>
+    </span>
+    <hr>
+</nav>
+</body>
+</html>
