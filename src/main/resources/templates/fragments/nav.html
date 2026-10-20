@@ -5,6 +5,7 @@
 <nav th:fragment="nav">
     <a th:href="@{/launches}">Launches</a> |
     <a th:href="@{/bookings}">Bookings</a> |
+    <a th:href="@{/quiz}">Quiz</a> |
     <span th:if="${currentUser != null and currentUser.role.name() == 'LAUNCH_MANIFEST_MANAGER'}">
         <a th:href="@{/manifest}">Manifest manager</a> |
     </span>

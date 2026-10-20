@@ -27,12 +27,16 @@ public class BookingServiceImpl implements BookingService {
 
     private CancellationService cancellationService;
 
+    private QuizService quizService;
+
     public BookingServiceImpl(BookingRepository bookingRepository, LaunchRepository launchRepository,
-                              PricingService pricingService, CancellationService cancellationService) {
+                              PricingService pricingService, CancellationService cancellationService,
+                              QuizService quizService) {
         this.bookingRepository = bookingRepository;
         this.launchRepository = launchRepository;
         this.pricingService = pricingService;
         this.cancellationService = cancellationService;
+        this.quizService = quizService;
     }
 
     @Override
@@ -46,21 +50,24 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    public double getQuote(String customerName, double massKg, int sizeUnits,
-                           String orbit, boolean quizDiscount, LocalDate today) {
+    public double getQuote(String customerName, Long userId, double massKg, int sizeUnits,
+                           String orbit, LocalDate today) {
+        // BR9: the quiz discount applies automatically when the account has an unused perfect score
+        boolean quizDiscount = quizService.hasUnusedDiscount(userId);
         int completedLaunches = bookingRepository.countByCustomerNameAndStatus(customerName, "COMPLETED");
         return pricingService.calculateTotalPrice(massKg, sizeUnits, orbit, completedLaunches, quizDiscount, today);
     }
 
     @Override
-    public Booking createBooking(String customerName, Long launchId, double massKg, int sizeUnits,
-                                 String orbit, boolean quizDiscount, boolean insured,
+    public Booking createBooking(String customerName, Long userId, Long launchId, double massKg, int sizeUnits,
+                                 String orbit, boolean insured,
                                  boolean exportControlled, boolean hazardousMaterial, LocalDate today) {
         Launch launch = findLaunch(launchId);
         checkLaunchIsOpen(launch, today);
         checkCapacity(launch, massKg);
 
-        double totalPrice = getQuote(customerName, massKg, sizeUnits, orbit, quizDiscount, today);
+        boolean quizDiscount = quizService.hasUnusedDiscount(userId);
+        double totalPrice = getQuote(customerName, userId, massKg, sizeUnits, orbit, today);
 
         Booking booking = new Booking();
         booking.setCustomerName(customerName);
@@ -79,7 +86,11 @@ public class BookingServiceImpl implements BookingService {
         booking.setTotalPrice(totalPrice);
         setDepositAndDueDate(booking, today);
         booking.setStatus("PENDING");
-        return bookingRepository.save(booking);
+        Booking saved = bookingRepository.save(booking);
+        if (quizDiscount) {
+            quizService.markDiscountUsed(userId);
+        }
+        return saved;
     }
 
     @Override
