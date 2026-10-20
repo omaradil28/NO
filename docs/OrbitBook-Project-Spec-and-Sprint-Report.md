@@ -37,6 +37,7 @@
 - Known Product Limitations
 - Appendix A — Maximus Upton Detailed Contribution
 - Appendix B — Implementation Changes Since 15 October
+- Appendix C — Nathaniel Gaines Detailed Contribution
 - Glossary
 - Sprint Report
 
@@ -843,6 +844,93 @@ through 19 October 2026.
   to connect the new account, launch, manifest, and quiz flows.
 - The working tree also contains a modified Maven Wrapper script; this report
   does not infer a behavioral change from that file alone.
+
+# Appendix C — Nathaniel Gaines Detailed Contribution
+
+My main code contributions were the booking and pricing core of OrbitBook: the
+pricing rules, the booking lifecycle (quote, booking, deposit, balance
+payment, cancellation and rebooking), the cancellation fee and refund rules,
+and the original launch and booking data model. On 19 October I added the
+Apollo timeline quiz and connected its one-time discount to the booking flow.
+Maximus later extended the booking entity with insurance and compliance
+fields, and Omar added manifest fields and the account and launch-operation
+features; this appendix describes my own work and does not claim theirs.
+
+## Project skeleton, data model, and sample data
+
+I set up the Spring Boot project skeleton. I created the `Launch` entity
+(name, launch date, maximum payload mass, status, and delay in days) and the
+first version of the `Booking` entity (customer, launch, payload mass, size,
+orbit, total price, deposit, amount paid, balance due date, status, and refund
+amount), together with `LaunchRepository` and `BookingRepository`. These
+repositories are the persistence layer: the services read and save data only
+through them.
+
+I wrote the first version of the startup sample data. It loads example
+launches, including one that is delayed by more than 14 days and one that is
+scrubbed, a past launch, and a returning customer with completed launches, so
+every business rule can be demonstrated on a fresh start. Maximus later added
+sample user accounts to this setup.
+
+## Pricing rules
+
+`PricingServiceImpl` builds the quote in small steps. The base price is the
+payload mass rounded up to the next whole kilogram times $10,000. Each size
+unit above 1U adds 15% of the base price. The orbit multiplier is 1.0 for LEO
+and 1.5 for GTO, and any other orbit is rejected. Discounts are then applied
+one after another on the running price: 15% for a customer with at least three
+completed launches, 5% for the quiz discount, and 2% for a booking made on a
+Friday. The final price is rounded to cents. Each rule is a small separate
+method so it can be unit tested on its own in the next milestone.
+
+## Booking lifecycle
+
+`BookingServiceImpl` holds the booking rules. Creating a booking checks that
+the launch is not scrubbed and is in the future, and that the payload fits
+within the launch's remaining mass, where cancelled bookings do not count. It
+prices the booking, records a 20% deposit, and sets the balance due date to 90
+days before the launch, or to the booking date if that date has passed.
+
+Paying the balance requires a pending booking and no pending compliance
+review. If the balance is paid after its due date, the booking is cancelled
+and the deposit is kept. Cancelling a booking calculates the refund from the
+number of days before launch and the delay of the launch. Rebooking moves a
+booking to another launch at no charge only when the original launch is
+delayed by more than 14 days, and checks that the new launch is open and has
+enough capacity.
+
+## Cancellation fees and refunds
+
+`CancellationServiceImpl` applies a fee of 10% at 180 or more days before
+launch, 30% at 90 to 179 days, 60% at 30 to 89 days, and 90% below 30 days.
+The fee is taken from the amount paid, the amount kept is never less than the
+20% deposit, and the refund is never below zero. When a launch is delayed by
+more than 14 days, the whole amount paid is refunded.
+
+## Bookings page and controller
+
+I built the bookings page: the quote and booking form, the table of bookings
+with the pay, cancel and rebook buttons, and the customer filter.
+`BookingController` stays thin. It reads the request, calls the service, and
+shows the resulting message. All business rules stay in the services.
+
+## Apollo timeline quiz and discount
+
+I added the quiz on 19 October. `QuizResult` and `QuizResultRepository` store
+each attempt: the account, the score, whether it was perfect, and whether its
+discount has been used. `QuizServiceImpl` shows five Apollo events in a
+scrambled order, scores a submission by counting events placed in the correct
+position, and treats only a perfect score as earning the discount. An account
+can spend the discount only once. A submission that does not give a position
+for every event is rejected, and a user who is not logged in is sent to the
+login page.
+
+I changed the quote and booking flow so the discount is found by the logged-in
+user and applied automatically, replacing the earlier checkbox that anyone
+could tick. The discount is marked as spent only after the discounted booking
+is saved. `QuizController` and the quiz and result pages are plain forms. The
+quiz, pricing, booking, payment, cancellation and rebooking flows were
+exercised end to end by running the application.
 
 # Glossary
 
