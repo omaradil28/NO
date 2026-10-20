@@ -790,60 +790,23 @@ the pricing and booking workflow. I also prepared this final specification
 and sprint report, documenting the delivered implementation, requirements,
 use cases, and sprint contributions.
 
+# Appendix B: Omars Contribution
 
+The following features, files, and workflows were added to complete user account management, launch browsing, and launch manifest administrative controls:
 
-# Appendix B: Implementation Changes Since 15 October
+## 1. Account Registration, Login, and Profile Management
+* **Controllers & Web Session:** Added `AuthController`, `SessionUser`, and `WebAdvice` to handle sign-in, registration, logout, session persistence, and global error message handling across pages.
+* **Services & Logic:** Implemented `AuthService` (and `AuthServiceImpl`), `ProfileService` (and `ProfileServiceImpl`), `CredentialValidator`, `PasswordHasher`, and `AuthException` to handle account creation rules, password hashing, and profile updates.
+* **Views & Models:** Updated the `User` domain model and created `login.html`, `register.html`, and `profile.html` templates to support customer sign-up, secure login, and name/email/password edits.
 
-The following files and workflows were added or materially expanded in commits
-after the initial report. This inventory summarizes implementation evidence
-through 19 October 2026.
+## 2. Launch Browsing and Manifest Management
+* **Launch Browsing:** Added `LaunchController` and `launches.html` utilizing `CapacityCalculator` and `LaunchSummary` to calculate and report used versus remaining rocket mass capacity.
+* **Manifest Dashboard:** Added `ManifestController`, `ManifestService` (and `ManifestServiceImpl`), and `ManifestView` to power the Launch Manifest Manager dashboard and review queues.
+* **Role Security & Business Rules:** Added `RoleGuard` to enforce manager-only access. Implemented administrative actions to delay launches (1–365 days), scrub missions with active booking refunds, and bump low-priority bookings to maintain weight limits.
+* **Views:** Created `manifest.html`, `manifest-launch.html`, and `message.html` templates for manager review and system feedback messages.
 
-## Account registration, login, and profile
-
-- Added `AuthController`, `SessionUser`, and `WebAdvice` for login,
-  registration, logout, session identity, shared page context, and displaying
-  service rule violations.
-- Added `AuthService`/`AuthServiceImpl`, `CredentialValidator`,
-  `PasswordHasher`, `ProfileService`/`ProfileServiceImpl`, and
-  `AuthException` for account rules and profile operations.
-- Extended `User` with authentication state and updated login/register/profile
-  Thymeleaf pages. Added failed-login tracking and account lockout.
-- Registration creates customer accounts; account profile screens allow name
-  and email edits and password changes.
-
-## Launch browsing and manifest management
-
-- Added `LaunchController` and the launch-browsing page, with
-  `CapacityCalculator` and `LaunchSummary` to report used and remaining mass.
-- Added manifest controller, service, and view models for manager dashboard,
-  booking review, and per-launch manifest pages.
-- Added `RoleGuard` for manager-only manifest service operations.
-- Added manager actions to confirm or deny pending bookings, bump the latest
-  active booking with 10% compensation, delay a launch by 1-365 days, and scrub
-  a launch with refunds for active bookings.
-- Added the shared navigation fragment and pages for launches, manifests,
-  manager launch details, and feedback messages. Existing booking data gained
-  manifest-review fields.
-
-## Apollo timeline quiz and booking discount
-
-- Added `QuizResult` and its repository to persist attempts and discount-use
-  state.
-- Added `QuizService`/`QuizServiceImpl` and `QuizController`, plus quiz and
-  result pages. A perfect ordering of the five events earns one 5% discount
-  per account.
-- Updated booking quote and creation flows to detect an unused quiz discount,
-  apply it automatically, and mark it consumed only after saving the
-  discounted booking.
-
-## Additional updates in this period
-
-- Added a seeded launch-manifest-manager account through `ManagerSetup`.
-- Updated `BookingController`, `BookingService`, `BookingServiceImpl`,
-  `LaunchService`, `LaunchServiceImpl`, `Booking`, `User`, and the booking page
-  to connect the new account, launch, manifest, and quiz flows.
-- The working tree also contains a modified Maven Wrapper script; this report
-  does not infer a behavioral change from that file alone.
+## 3. System Setup & Data Seeding
+* **Manager Pre-seeding:** Added `ManagerSetup` to automatically pre-seed a default Launch Manifest Manager account (`manager@test.com` / `Passw0rd1`) into the database on application startup for immediate testing.
 
 # Appendix C — Nathaniel Gaines Detailed Contribution
 
