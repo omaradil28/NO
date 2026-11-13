@@ -23,6 +23,7 @@
 | 1.0 | 19 October 2026 | Milestone 1 final | Finalized project scope, business rules, use cases, current implementation notes, README, and combined PDF. |
 | 1.1 | 12 November 2026 | Milestone 1 contributions update | Added commit-by-commit evidence of Maximus's Milestone 1 contributions to Appendix A and the sprint report. |
 | 1.2 | 12 November 2026 | Milestone 2 | Added Maximus's Milestone 2 unit-test suite, JaCoCo setup, and `PasswordHasher` fix to Appendix A and the sprint report. |
+| 1.3 | 12 November 2026 | Milestone 2 | Added Nathaniel's Milestone 2 Sprint 2 entry: unit tests for the pricing, cancellation, booking, and quiz services. |
 
 # Table of Contents
 
@@ -1033,7 +1034,9 @@ team-owned submission/review actions.
   suite for the service layer, configure coverage reporting, and fix defects
   the tests uncover.
 - **Omar Adil:** Sprint 2 assignment and status to be added by Omar.
-- **Nathaniel Gaines:** Sprint 2 assignment and status to be added by Nathaniel.
+- **Nathaniel Gaines — pricing, cancellation, booking, and quiz services:** Write the
+  unit tests for `PricingServiceImpl`, `CancellationServiceImpl`,
+  `BookingServiceImpl`, and `QuizServiceImpl`, and document each test case.
 
 ### Sprint 2 contributions and status — Maximus Upton
 
@@ -1059,3 +1062,41 @@ tests.
 **Remaining work for the team:** Unit tests for the booking, pricing,
 cancellation, launch, manifest, and quiz services, and controller-level tests,
 would raise coverage; these are not yet assigned.
+
+### Sprint 2 contributions and status — Nathaniel Gaines
+
+| Task | Status | Evidence |
+|---|---|---|
+| Test pricing: mass rounding, size surcharge, orbit multiplier, successive discounts, rounding to cents (UC-05, BR-01 to BR-07) | Done | `PricingServiceImplTest` (21 cases, UC-05-TC-01 to TC-21) |
+| Test cancellation fee schedule and refund rules, including the 14-day delay rule and the deposit floor (UC-08, BR-10, BR-11, BR-14) | Done | `CancellationServiceImplTest` (17 cases, UC-08-TC-01 to TC-10) |
+| Test booking quotes, creating bookings, capacity and open-launch checks, paying the balance, and listing/filtering (UC-05, UC-06, UC-07, UC-16) | Done | `BookingServiceImplTest` (20 cases) |
+| Test booking cancellation and free rebooking after a launch delay (UC-08, UC-09) | Done | `BookingServiceCancelRebookTest` (11 cases) |
+| Test the Apollo timeline quiz: scoring, one-use discount, login and answer checks (UC-10, BR-05) | Done | `QuizServiceImplTest` (16 cases, UC-10-TC-01 to TC-16) |
+| Document every test case with ID, description, stubbing, steps, expected results, and test data | Done | `docs/M2_TestCases_Nate.md` |
+
+All tests use JUnit 5 and Mockito (`@Mock`, `@InjectMocks`). The repositories and
+the collaborating services are mocked, and there is no `@SpringBootTest`.
+Each test ID traces to its use case.
+
+**Result:** 85 of 85 tests pass. JaCoCo reports 100% branch and line coverage for
+all four classes (Pricing 18 of 18 branches, Cancellation 12 of 12, Booking 32 of
+32, Quiz 22 of 22). The highest cyclomatic complexity of any method in these
+classes is 5 (limit 10). With the other members' tests the full suite runs 153
+tests with no failures.
+
+**Observations from writing the tests (no test failed):**
+
+- `createBooking` checks the quiz discount twice (once directly and once inside
+  `getQuote`).
+- `createBooking` sets the compliance review deadline from the system clock
+  instead of the `today` argument, so its exact value cannot be tested.
+- `rebook` does not stop a booking from being rebooked onto its current launch,
+  where its own mass would count against capacity, and does not recompute the
+  balance due date.
+- `cancelBooking` for a launch whose date has passed (with a delay of 14 days or
+  less) surfaces an `IllegalArgumentException` from the fee-rate method instead of
+  a booking-level `IllegalStateException`.
+- `payBalance` would throw a `NullPointerException` for a booking with no balance
+  due date; the normal flow always sets one.
+- Code comments in the services use older rule numbers (BR2, BR6, BR8, BR9) that
+  do not match the BR-01 to BR-24 numbering in this specification.
