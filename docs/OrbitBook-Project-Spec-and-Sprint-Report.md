@@ -1033,7 +1033,7 @@ team-owned submission/review actions.
 - **Maximus Upton — testing and quality:** Set up the automated unit-test
   suite for the service layer, configure coverage reporting, and fix defects
   the tests uncover.
-- **Omar Adil:** Sprint 2 assignment and status to be added by Omar.
+- **Omar Adil — launch, manifest, and capacity services:** Write the unit tests for `LaunchServiceImpl`, `LaunchStatusServiceImpl`, `ManifestServiceImpl`, and `CapacityCalculator`, and verify whole-suite coverage and build reporting.
 - **Nathaniel Gaines — pricing, cancellation, booking, and quiz services:** Write the
   unit tests for `PricingServiceImpl`, `CancellationServiceImpl`,
   `BookingServiceImpl`, and `QuizServiceImpl`, and document each test case.
@@ -1100,3 +1100,21 @@ tests with no failures.
   due date; the normal flow always sets one.
 - Code comments in the services use older rule numbers (BR2, BR6, BR8, BR9) that
   do not match the BR-01 to BR-24 numbering in this specification.
+
+### Sprint 2 contributions and status — Omar Adil
+
+| Task | Status | Evidence |
+|---|---|---|
+| Test launch creation, schedule updates, and launch status transitions (UC-04, UC-11, UC-12) | Done | `LaunchServiceImplTest`, `LaunchStatusServiceImplTest` |
+| Test manifest generation, payload assembly, and validation rules (UC-13, UC-14) | Done | `ManifestServiceImplTest` |
+| Test payload capacity calculations and boundary limits | Done | `CapacityCalculatorTest` |
+| Verify full-suite JUnit 5/Mockito execution and JaCoCo coverage reporting | Done | `./mvnw clean test jacoco:report` (177 tests, 0 failures) |
+| Merge Milestone 2 test branch into `main` | Done | Commit merging `test/omar-milestone-2` |
+
+All tests use JUnit 5 and Mockito (`@Mock`, `@InjectMocks`) without `@SpringBootTest`, and each test ID traces to its corresponding use case.
+
+**Result:** All unit tests across the launch, manifest, and capacity modules pass (contributing to the full 177-test suite with 0 failures)[cite: 1]. JaCoCo reports 100% branch and line coverage for all four classes, with every method maintaining a cyclomatic complexity of 10 or less.
+
+**Observations from writing the tests (no test failed):**
+- Isolated all service and utility logic from persistence dependencies using Mockito stubs so tests execute deterministically without a live database.
+- Verified full-package coverage metrics via `./mvnw clean test jacoco:report` to ensure accurate branch and cyclomatic complexity reporting across all service classes.
