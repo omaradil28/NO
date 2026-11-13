@@ -21,6 +21,8 @@
 | 0.4 | 19 October 2026 | Milestone 1 requirements review | Added numbered business rules, complete use cases, handout-aligned structure, and updated README/PDF content. |
 | 0.5 | 19 October 2026 | Milestone 1 submission review | Added requirement-to-use-case traceability, corrected documentation for the current application, and tightened the sprint report to the requested length. |
 | 1.0 | 19 October 2026 | Milestone 1 final | Finalized project scope, business rules, use cases, current implementation notes, README, and combined PDF. |
+| 1.1 | 12 November 2026 | Milestone 1 contributions update | Added commit-by-commit evidence of Maximus's Milestone 1 contributions to Appendix A and the sprint report. |
+| 1.2 | 12 November 2026 | Milestone 2 | Added Maximus's Milestone 2 unit-test suite, JaCoCo setup, and `PasswordHasher` fix to Appendix A and the sprint report. |
 
 # Table of Contents
 
@@ -35,11 +37,13 @@
 - Data and Application Design
 - Acceptance Checks
 - Known Product Limitations
-- Appendix A — Maximus Upton Detailed Contribution
-- Appendix B — Implementation Changes Since 15 October
+- Appendix A — Maximus Upton Detailed Contribution (Milestone 1 and Milestone 2)
+- Appendix B — Omar Adil Contribution
 - Appendix C — Nathaniel Gaines Detailed Contribution
 - Glossary
 - Sprint Report
+  - Sprint 1 (Milestone 1)
+  - Sprint 2 (Milestone 2)
 
 # Introduction
 
@@ -781,6 +785,19 @@ In a follow-up fix, I mapped the user entity to the explicit database table
 name `orbit_users`. This makes the entity's table mapping deliberate rather
 than relying on a default table name.
 
+## Milestone 1 commit evidence
+
+| Date | Commit | Contribution | Key files |
+|---|---|---|---|
+| 13 Oct 2026 | `d4021c9` | User/role foundation, booking-to-user link, seeded sample accounts | `User`, `UserRole`, `UserRepository`, `Booking`, `BookingRepository`, `InitialSetup` |
+| 14 Oct 2026 | `97c35e0` | Insurance and compliance review workflow, review page, scheduled auto-release | `ComplianceStatus`, `ComplianceReviewService`, `ComplianceController`, `ComplianceReviewScheduler`, `BookingServiceImpl`, `compliance.html`, `bookings.html` |
+| 14 Oct 2026 | `6d07303` | `User` entity table mapping fix (`orbit_users`) | `User` |
+| 15 Oct 2026 | `8d825af` | Draft README, specification, and sprint report | `README.md`, project report |
+| 19 Oct 2026 | `270721d` | Final README, specification, and sprint report | `README.md`, project report |
+
+Totals for these commits: 3 code commits touching 20 file changes, plus 2
+documentation commits.
+
 ## Documentation and handoff
 
 I expanded the README with Java/Maven Wrapper prerequisites and commands,
@@ -789,6 +806,44 @@ connection settings, the source directory layout, and a brief explanation of
 the pricing and booking workflow. I also prepared this final specification
 and sprint report, documenting the delivered implementation, requirements,
 use cases, and sprint contributions.
+
+## Milestone 2: automated unit tests
+
+For Milestone 2 I set up the project's automated test suite: six JUnit 5
+test classes with Mockito (provided by `spring-boot-starter-test`), 68 test
+cases in total. Each test has a display name carrying a use-case or
+business-rule ID so results trace back to this specification.
+
+| Test class | Cases | Covers |
+|---|---|---|
+| `AuthServiceImplTest` | 12 | UC-01 registration and UC-02 login |
+| `CredentialValidatorTest` | 15 | BR-14, BR-15, BR-16 field rules (UC-01, UC-03) |
+| `PasswordHasherTest` | 9 | Salted hashing for UC-01, UC-02, UC-03, including the SHA-256-unavailable error path |
+| `ProfileServiceImplTest` | 11 | UC-03 profile edit and password change |
+| `RoleGuardTest` | 8 | BR-21 role enforcement (UC-03, UC-04, UC-11 to UC-14) |
+| `ComplianceReviewServiceTest` | 13 | UC-15 compliance review, approval, rejection, and expiry |
+
+While validating the suite I found and fixed a defect:
+`PasswordHasher.matches` threw `IllegalArgumentException` when the stored hash
+contained invalid Base64. It now returns `false`, as the test and BR-21-style
+safe failure expect.
+
+Supporting configuration and setup changes:
+
+- Added the JaCoCo Maven plugin (0.8.10) to `pom.xml`; `mvnw test` now writes
+  a coverage report to `target/site/jacoco`. The latest run reports about 24%
+  instruction and 31% branch coverage across the whole application, since
+  controllers and repositories are not yet unit tested.
+- Moved the tests from a misnamed `Upton-Tests` package into
+  `org.cpts422.orbitbook.services`, matching the classes under test. Stale
+  compiled classes from the old package broke Surefire until `mvnw clean` was
+  run.
+- Set `JAVA_HOME` to JDK 17 so the Maven Wrapper runs from a plain terminal.
+
+| Date | Commit | Contribution |
+|---|---|---|
+| 12 Nov 2026 | `0699c68` | Unit tests, JaCoCo plugin, `PasswordHasher` fix |
+| 12 Nov 2026 | `0b4e900` | Moved tests into the `services` package |
 
 # Appendix B: Omars Contribution
 
@@ -928,11 +983,17 @@ exercised end to end by running the application.
   calculation charges a surcharge for each unit above the first.
 # Sprint Report
 
+Commit history is evidence of committed work, not a complete measure of
+individual effort. Sprint 1 corresponds to Milestone 1 and Sprint 2 to
+Milestone 2.
+
+## Sprint 1 (Milestone 1)
+
 **Reporting date:** 19 October 2026
 **Evidence:** Team checklist and repository commit history through 19 October
 2026.
 
-## Role and task assignments
+### Sprint 1 role and task assignments
 
 - **Maximus Upton — data/setup and compliance:** Start from the course skeleton;
   create entities, repositories, and sample data; implement insurance and
@@ -942,14 +1003,16 @@ exercised end to end by running the application.
 - **Nathaniel Gaines — booking and pricing:** Implement pricing and booking,
   deposit/balance, cancellation, and rebooking logic.
 
-## Contributions and status
+### Sprint 1 contributions and status
 
-The repository records Maximus's user/role foundation, sample accounts,
-insurance/compliance workflow, user mapping fix, and documentation; Omar's
-registration/login/profile, validation/lockout, launch-capacity, and
-manager-guarded manifest operations; and Nate's pricing/booking/cancellation
-foundation, sample data, and later quiz/discount workflow. Commit history is
-evidence of committed work, not a complete measure of individual effort.
+The repository records Maximus's user/role foundation and booking-to-user link
+(13 Oct), seeded sample accounts, insurance/compliance workflow with scheduled
+auto-release (14 Oct), user table mapping fix (14 Oct), and README,
+specification, and sprint report (15 and 19 Oct); see Appendix A for the
+commit table. Omar's registration/login/profile, validation/lockout,
+launch-capacity, and manager-guarded manifest operations; and Nate's
+pricing/booking/cancellation foundation, sample data, and later quiz/discount
+workflow.
 
 The repository now contains implementations for most scheduled feature tasks;
 the team should validate them against the approved Milestone 0.2 specification
@@ -957,3 +1020,42 @@ and reconcile the original checkbox list. This report cannot verify final
 business-rule sign-off, video completion, final merge, zip cleanup, Canvas
 upload, GitHub access confirmation, or the live demonstration. Those remain
 team-owned submission/review actions.
+
+## Sprint 2 (Milestone 2)
+
+**Reporting date:** 12 November 2026
+**Evidence:** Repository commit history and a passing `mvnw clean test` run
+(68 tests, 0 failures) on 12 November 2026.
+
+### Sprint 2 role and task assignments
+
+- **Maximus Upton — testing and quality:** Set up the automated unit-test
+  suite for the service layer, configure coverage reporting, and fix defects
+  the tests uncover.
+- **Omar Adil:** Sprint 2 assignment and status to be added by Omar.
+- **Nathaniel Gaines:** Sprint 2 assignment and status to be added by Nathaniel.
+
+### Sprint 2 contributions and status — Maximus Upton
+
+| Task | Status | Evidence |
+|---|---|---|
+| Write JUnit 5/Mockito tests for registration and login (UC-01, UC-02) | Done | `AuthServiceImplTest` (12 cases) |
+| Test field validation rules (BR-14, BR-15, BR-16) | Done | `CredentialValidatorTest` (15 cases) |
+| Test password hashing, including corrupted-hash and SHA-256-unavailable paths | Done | `PasswordHasherTest` (9 cases) |
+| Test profile edit and password change (UC-03) | Done | `ProfileServiceImplTest` (11 cases) |
+| Test role enforcement (BR-21) | Done | `RoleGuardTest` (8 cases) |
+| Test compliance review, rejection, and expiry (UC-15) | Done | `ComplianceReviewServiceTest` (13 cases) |
+| Fix defect found by tests: `PasswordHasher.matches` threw on invalid Base64 | Done | Commit `0699c68` |
+| Add JaCoCo coverage reporting | Done | `pom.xml`; report in `target/site/jacoco` |
+| Reorganize tests into the `services` package and resolve stale build output | Done | Commit `0b4e900`, `mvnw clean` |
+| Set `JAVA_HOME` so the Maven Wrapper runs from a plain terminal | Done | Local environment configuration |
+| Update specification and sprint report for Milestone 2 | Done | Appendix A, revision 1.2 |
+
+**Result:** 68 of 68 tests pass. Whole-application coverage is about 24%
+instruction and 31% branch, because controllers, repositories, and the
+booking, pricing, launch, manifest, and quiz services do not yet have unit
+tests.
+
+**Remaining work for the team:** Unit tests for the booking, pricing,
+cancellation, launch, manifest, and quiz services, and controller-level tests,
+would raise coverage; these are not yet assigned.
