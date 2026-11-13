@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CancellationServiceImplTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">CancellationServiceImplTest.java</span></div><h1>CancellationServiceImplTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * Unit tests for CancellationServiceImpl (UC-08 Cancel Booking, BR-10, BR-11, BR-14).
+ * It has no dependencies, so there is nothing to mock.
+ */
+<span class="fc" id="L15">class CancellationServiceImplTest {</span>
+
+    private static final double DELTA = 0.001;
+
+<span class="fc" id="L19">    private final CancellationServiceImpl cancellationService = new CancellationServiceImpl();</span>
+
+    // ---------- getCancellationFeeRate (BR-10) ----------
+
+    @ParameterizedTest(name = &quot;UC-08-TC-01 {0} days before launch -&gt; fee rate {1}&quot;)
+    @CsvSource({
+            &quot;0,   0.90&quot;,
+            &quot;29,  0.90&quot;,
+            &quot;30,  0.60&quot;,
+            &quot;89,  0.60&quot;,
+            &quot;90,  0.30&quot;,
+            &quot;179, 0.30&quot;,
+            &quot;180, 0.10&quot;,
+            &quot;400, 0.10&quot;
+    })
+    void feeRateBoundaries(long daysBeforeLaunch, double expectedRate) {
+<span class="fc" id="L35">        assertEquals(expectedRate, cancellationService.getCancellationFeeRate(daysBeforeLaunch), DELTA);</span>
+<span class="fc" id="L36">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-02 Cancelling after the launch date is rejected&quot;)
+    void feeRateRejectsNegativeDays() {
+<span class="pc" id="L41">        assertThrows(IllegalArgumentException.class, () -&gt; cancellationService.getCancellationFeeRate(-1));</span>
+<span class="fc" id="L42">    }</span>
+
+    // ---------- calculateRefund (BR-11, BR-14) ----------
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-03 Delay over 14 days refunds everything paid&quot;)
+    void longDelayRefundsAllPaid() {
+<span class="fc" id="L49">        assertEquals(40_000.0, cancellationService.calculateRefund(100_000, 40_000, 5, 15), DELTA);</span>
+<span class="fc" id="L50">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-04 Delay of exactly 14 days is not a full refund&quot;)
+    void delayOfFourteenDaysDoesNotQualify() {
+        // paid 100,000, 10 days out: fee 90,000 kept, refund 10,000
+<span class="fc" id="L56">        assertEquals(10_000.0, cancellationService.calculateRefund(100_000, 100_000, 10, 14), DELTA);</span>
+<span class="fc" id="L57">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-05 The 20% deposit is kept when it is larger than the fee&quot;)
+    void depositKeptWhenLargerThanFee() {
+        // 200 days out: fee 10% = 10,000; deposit 20,000 is kept; refund 80,000
+<span class="fc" id="L63">        assertEquals(80_000.0, cancellationService.calculateRefund(100_000, 100_000, 200, 0), DELTA);</span>
+<span class="fc" id="L64">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-06 The fee is kept when it is larger than the deposit&quot;)
+    void feeKeptWhenLargerThanDeposit() {
+        // 60 days out: fee 60% = 60,000; refund 40,000
+<span class="fc" id="L70">        assertEquals(40_000.0, cancellationService.calculateRefund(100_000, 100_000, 60, 0), DELTA);</span>
+<span class="fc" id="L71">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-07 Refund is floored at zero when only a small amount was paid&quot;)
+    void refundFlooredAtZero() {
+        // paid 10,000 (less than the 20,000 deposit): would be -10,000, so 0
+<span class="fc" id="L77">        assertEquals(0.0, cancellationService.calculateRefund(100_000, 10_000, 100, 0), DELTA);</span>
+<span class="fc" id="L78">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-08 Refund is rounded to cents&quot;)
+    void refundRoundedToCents() {
+        // paid 1000.555, total 1000, 200 days: fee 100.0555, deposit 200 kept, refund 800.555 -&gt; 800.56 or 800.55
+<span class="fc" id="L84">        double refund = cancellationService.calculateRefund(1000, 1000.555, 200, 0);</span>
+<span class="fc" id="L85">        assertEquals(Math.round(refund * 100) / 100.0, refund, 0.0);</span>
+<span class="fc" id="L86">        assertEquals(800.555, refund, 0.006);</span>
+<span class="fc" id="L87">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-09 Invalid days before launch is rejected when no long delay applies&quot;)
+    void refundRejectsNegativeDays() {
+<span class="pc" id="L92">        assertThrows(IllegalArgumentException.class, () -&gt; cancellationService.calculateRefund(100_000, 100_000, -3, 0));</span>
+<span class="fc" id="L93">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-10 A long delay refunds in full even after the launch date&quot;)
+    void longDelayIgnoresNegativeDays() {
+<span class="fc" id="L98">        assertEquals(20_000.0, cancellationService.calculateRefund(100_000, 20_000, -3, 30), DELTA);</span>
+<span class="fc" id="L99">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingServiceImplTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">BookingServiceImplTest.java</span></div><h1>BookingServiceImplTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.ComplianceStatus;
+import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Unit tests for BookingServiceImpl: quotes (UC-05), creating bookings (UC-06),
+ * paying the balance (UC-07) and listing/filtering (UC-16).
+ * The repositories and the collaborating services are mocked.
+ * Cancel and rebook are in BookingServiceCancelRebookTest.
+ */
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L42">class BookingServiceImplTest {</span>
+
+<span class="fc" id="L44">    private static final LocalDate TODAY = LocalDate.of(2026, 11, 12);</span>
+<span class="fc" id="L45">    private static final LocalDate FAR_LAUNCH = LocalDate.of(2027, 6, 1);</span>
+<span class="fc" id="L46">    private static final Long USER_ID = 7L;</span>
+<span class="fc" id="L47">    private static final Long LAUNCH_ID = 3L;</span>
+<span class="fc" id="L48">    private static final Long BOOKING_ID = 11L;</span>
+
+    @Mock
+    private BookingRepository bookingRepository;
+
+    @Mock
+    private LaunchRepository launchRepository;
+
+    @Mock
+    private PricingService pricingService;
+
+    @Mock
+    private CancellationService cancellationService;
+
+    @Mock
+    private QuizService quizService;
+
+    @InjectMocks
+    private BookingServiceImpl bookingService;
+
+    private Launch launch(LocalDate date, double maxMass, String status) {
+<span class="fc" id="L69">        Launch launch = new Launch(&quot;Falcon Test&quot;, date, maxMass);</span>
+<span class="fc" id="L70">        launch.setStatus(status);</span>
+<span class="fc" id="L71">        return launch;</span>
+    }
+
+    private Booking existingBooking(double massKg, String status) {
+<span class="fc" id="L75">        Booking booking = new Booking();</span>
+<span class="fc" id="L76">        booking.setMassKg(massKg);</span>
+<span class="fc" id="L77">        booking.setStatus(status);</span>
+<span class="fc" id="L78">        return booking;</span>
+    }
+
+    private Booking bookingToPay(String status, ComplianceStatus compliance, LocalDate dueDate) {
+<span class="fc" id="L82">        Booking booking = new Booking();</span>
+<span class="fc" id="L83">        booking.setStatus(status);</span>
+<span class="fc" id="L84">        booking.setComplianceStatus(compliance);</span>
+<span class="fc" id="L85">        booking.setBalanceDueDate(dueDate);</span>
+<span class="fc" id="L86">        booking.setTotalPrice(500_000);</span>
+<span class="fc" id="L87">        booking.setAmountPaid(100_000);</span>
+<span class="fc" id="L88">        return booking;</span>
+    }
+
+    /** Lets createBooking succeed: the launch exists, has plenty of room, and save returns what it was given. */
+    private Launch stubOpenLaunchWithRoom() {
+<span class="fc" id="L93">        Launch launch = launch(FAR_LAUNCH, 1000, &quot;SCHEDULED&quot;);</span>
+<span class="fc" id="L94">        when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L95">        when(bookingRepository.findByLaunch(launch)).thenReturn(List.of());</span>
+<span class="fc" id="L96">        when(pricingService.calculateTotalPrice(anyDouble(), anyInt(), anyString(), anyInt(), anyBoolean(), any(LocalDate.class)))</span>
+<span class="fc" id="L97">                .thenReturn(500_000.0);</span>
+<span class="fc" id="L98">        when(bookingRepository.save(any(Booking.class))).thenAnswer(call -&gt; call.getArgument(0));</span>
+<span class="fc" id="L99">        return launch;</span>
+    }
+
+    // ---------- UC-16 View and filter bookings ----------
+
+    @Test
+    @DisplayName(&quot;UC-16-TC-01 findAll returns every booking from the repository&quot;)
+    void findAllReturnsRepositoryBookings() {
+<span class="fc" id="L107">        List&lt;Booking&gt; bookings = List.of(new Booking(), new Booking());</span>
+<span class="fc" id="L108">        when(bookingRepository.findAll()).thenReturn(bookings);</span>
+
+<span class="fc" id="L110">        assertSame(bookings, bookingService.findAll());</span>
+<span class="fc" id="L111">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-16-TC-02 findByCustomer filters by customer name&quot;)
+    void findByCustomerFiltersByName() {
+<span class="fc" id="L116">        List&lt;Booking&gt; bookings = List.of(new Booking());</span>
+<span class="fc" id="L117">        when(bookingRepository.findByCustomerName(&quot;Acme&quot;)).thenReturn(bookings);</span>
+
+<span class="fc" id="L119">        assertSame(bookings, bookingService.findByCustomer(&quot;Acme&quot;));</span>
+<span class="fc" id="L120">    }</span>
+
+    // ---------- UC-05 Request booking quote ----------
+
+    @Test
+    @DisplayName(&quot;UC-05-TC-22 Quote passes the loyalty count and quiz discount to pricing&quot;)
+    void quoteUsesLoyaltyAndQuizDiscount() {
+<span class="fc" id="L127">        when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(true);</span>
+<span class="fc" id="L128">        when(bookingRepository.countByCustomerNameAndStatus(&quot;Acme&quot;, &quot;COMPLETED&quot;)).thenReturn(4);</span>
+<span class="fc" id="L129">        when(pricingService.calculateTotalPrice(100, 2, &quot;GTO&quot;, 4, true, TODAY)).thenReturn(1_365_078.75);</span>
+
+<span class="fc" id="L131">        double quote = bookingService.getQuote(&quot;Acme&quot;, USER_ID, 100, 2, &quot;GTO&quot;, TODAY);</span>
+
+<span class="fc" id="L133">        assertEquals(1_365_078.75, quote, 0.001);</span>
+<span class="fc" id="L134">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-05-TC-23 Quote for a visitor with no quiz discount and no history&quot;)
+    void quoteForNewCustomer() {
+<span class="fc" id="L139">        when(quizService.hasUnusedDiscount(null)).thenReturn(false);</span>
+<span class="fc" id="L140">        when(bookingRepository.countByCustomerNameAndStatus(&quot;Newbie&quot;, &quot;COMPLETED&quot;)).thenReturn(0);</span>
+<span class="fc" id="L141">        when(pricingService.calculateTotalPrice(50, 1, &quot;LEO&quot;, 0, false, TODAY)).thenReturn(500_000.0);</span>
+
+<span class="fc" id="L143">        assertEquals(500_000.0, bookingService.getQuote(&quot;Newbie&quot;, null, 50, 1, &quot;LEO&quot;, TODAY), 0.001);</span>
+<span class="fc" id="L144">    }</span>
+
+    // ---------- UC-06 Create payload booking ----------
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-01 Valid booking is saved as PENDING with a 20% deposit and due date 90 days before launch&quot;)
+    void createsPendingBookingWithDeposit() {
+<span class="fc" id="L151">        Launch launch = stubOpenLaunchWithRoom();</span>
+<span class="fc" id="L152">        when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);</span>
+
+<span class="fc" id="L154">        Booking saved = bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;leo&quot;, true, false, false, TODAY);</span>
+
+<span class="fc" id="L156">        assertEquals(&quot;PENDING&quot;, saved.getStatus());</span>
+<span class="fc" id="L157">        assertEquals(&quot;LEO&quot;, saved.getOrbit());</span>
+<span class="fc" id="L158">        assertEquals(500_000.0, saved.getTotalPrice(), 0.001);</span>
+<span class="fc" id="L159">        assertEquals(100_000.0, saved.getDepositAmount(), 0.001);</span>
+<span class="fc" id="L160">        assertEquals(100_000.0, saved.getAmountPaid(), 0.001);</span>
+<span class="fc" id="L161">        assertEquals(FAR_LAUNCH.minusDays(90), saved.getBalanceDueDate());</span>
+<span class="fc" id="L162">        assertEquals(TODAY, saved.getBookingDate());</span>
+<span class="fc" id="L163">        assertSame(launch, saved.getLaunch());</span>
+<span class="fc" id="L164">        assertTrue(saved.isInsured());</span>
+<span class="fc" id="L165">        assertEquals(ComplianceStatus.NOT_REQUIRED, saved.getComplianceStatus());</span>
+<span class="fc" id="L166">        assertNull(saved.getComplianceReviewDeadline());</span>
+<span class="fc" id="L167">        verify(quizService, never()).markDiscountUsed(any());</span>
+<span class="fc" id="L168">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-02 Export-controlled payload needs compliance review with a deadline&quot;)
+    void exportControlledNeedsComplianceReview() {
+<span class="fc" id="L173">        stubOpenLaunchWithRoom();</span>
+<span class="fc" id="L174">        when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);</span>
+
+<span class="fc" id="L176">        Booking saved = bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, true, false, TODAY);</span>
+
+<span class="fc" id="L178">        assertEquals(ComplianceStatus.PENDING, saved.getComplianceStatus());</span>
+<span class="fc" id="L179">        assertNotNull(saved.getComplianceReviewDeadline());</span>
+<span class="fc" id="L180">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-03 Hazardous payload needs compliance review with a deadline&quot;)
+    void hazardousNeedsComplianceReview() {
+<span class="fc" id="L185">        stubOpenLaunchWithRoom();</span>
+<span class="fc" id="L186">        when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);</span>
+
+<span class="fc" id="L188">        Booking saved = bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, true, TODAY);</span>
+
+<span class="fc" id="L190">        assertEquals(ComplianceStatus.PENDING, saved.getComplianceStatus());</span>
+<span class="fc" id="L191">        assertNotNull(saved.getComplianceReviewDeadline());</span>
+<span class="fc" id="L192">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-04 An unused quiz discount is applied and then marked used&quot;)
+    void quizDiscountMarkedUsedAfterSave() {
+<span class="fc" id="L197">        stubOpenLaunchWithRoom();</span>
+<span class="fc" id="L198">        when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(true);</span>
+
+<span class="fc" id="L200">        bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, false, TODAY);</span>
+
+<span class="fc" id="L202">        verify(quizService).markDiscountUsed(USER_ID);</span>
+<span class="fc" id="L203">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-05 Balance is due today when 90 days before launch has already passed&quot;)
+    void balanceDueTodayWhenLaunchIsSoon() {
+<span class="fc" id="L208">        Launch launch = launch(TODAY.plusDays(40), 1000, &quot;SCHEDULED&quot;);</span>
+<span class="fc" id="L209">        when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L210">        when(bookingRepository.findByLaunch(launch)).thenReturn(List.of());</span>
+<span class="fc" id="L211">        when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);</span>
+<span class="fc" id="L212">        when(pricingService.calculateTotalPrice(anyDouble(), anyInt(), anyString(), anyInt(), anyBoolean(), any(LocalDate.class)))</span>
+<span class="fc" id="L213">                .thenReturn(500_000.0);</span>
+<span class="fc" id="L214">        when(bookingRepository.save(any(Booking.class))).thenAnswer(call -&gt; call.getArgument(0));</span>
+
+<span class="fc" id="L216">        Booking saved = bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, false, TODAY);</span>
+
+<span class="fc" id="L218">        assertEquals(TODAY, saved.getBalanceDueDate());</span>
+<span class="fc" id="L219">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-06 Booking is rejected when the launch does not exist&quot;)
+    void rejectsUnknownLaunch() {
+<span class="fc" id="L224">        when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L226">        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L227">                () -&gt; bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, false, TODAY));</span>
+<span class="fc" id="L228">        assertEquals(&quot;Launch not found&quot;, e.getMessage());</span>
+<span class="fc" id="L229">        verify(bookingRepository, never()).save(any(Booking.class));</span>
+<span class="fc" id="L230">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-07 Booking is rejected when the launch is scrubbed&quot;)
+    void rejectsScrubbedLaunch() {
+<span class="fc" id="L235">        when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch(FAR_LAUNCH, 1000, &quot;SCRUBBED&quot;)));</span>
+
+<span class="fc" id="L237">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L238">                () -&gt; bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, false, TODAY));</span>
+<span class="fc" id="L239">        assertEquals(&quot;This launch has been scrubbed&quot;, e.getMessage());</span>
+<span class="fc" id="L240">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-08 Booking is rejected when the launch date is today (not in the future)&quot;)
+    void rejectsLaunchHappeningToday() {
+<span class="fc" id="L245">        when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch(TODAY, 1000, &quot;SCHEDULED&quot;)));</span>
+
+<span class="fc" id="L247">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L248">                () -&gt; bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, false, TODAY));</span>
+<span class="fc" id="L249">        assertEquals(&quot;This launch is no longer taking bookings&quot;, e.getMessage());</span>
+<span class="fc" id="L250">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-09 Booking is rejected when it would exceed the mass limit; cancelled bookings do not count&quot;)
+    void rejectsWhenOverCapacity() {
+<span class="fc" id="L255">        Launch launch = launch(FAR_LAUNCH, 500, &quot;SCHEDULED&quot;);</span>
+<span class="fc" id="L256">        when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L257">        when(bookingRepository.findByLaunch(launch)).thenReturn(List.of(</span>
+<span class="fc" id="L258">                existingBooking(300, &quot;PAID&quot;),</span>
+<span class="fc" id="L259">                existingBooking(150, &quot;PENDING&quot;),</span>
+<span class="fc" id="L260">                existingBooking(400, &quot;CANCELLED&quot;)));</span>
+
+<span class="fc" id="L262">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L263">                () -&gt; bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, false, TODAY));</span>
+<span class="fc" id="L264">        assertTrue(e.getMessage().contains(&quot;only 50.0 kg of capacity left&quot;));</span>
+<span class="fc" id="L265">        verify(bookingRepository, never()).save(any(Booking.class));</span>
+<span class="fc" id="L266">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-06-TC-10 Booking exactly filling the remaining capacity is accepted&quot;)
+    void acceptsBookingThatExactlyFillsCapacity() {
+<span class="fc" id="L271">        Launch launch = launch(FAR_LAUNCH, 500, &quot;SCHEDULED&quot;);</span>
+<span class="fc" id="L272">        when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L273">        when(bookingRepository.findByLaunch(launch)).thenReturn(List.of(existingBooking(400, &quot;PAID&quot;)));</span>
+<span class="fc" id="L274">        when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);</span>
+<span class="fc" id="L275">        when(pricingService.calculateTotalPrice(anyDouble(), anyInt(), anyString(), anyInt(), anyBoolean(), any(LocalDate.class)))</span>
+<span class="fc" id="L276">                .thenReturn(500_000.0);</span>
+<span class="fc" id="L277">        when(bookingRepository.save(any(Booking.class))).thenAnswer(call -&gt; call.getArgument(0));</span>
+
+<span class="fc" id="L279">        Booking saved = bookingService.createBooking(&quot;Acme&quot;, USER_ID, LAUNCH_ID, 100, 1, &quot;LEO&quot;, false, false, false, TODAY);</span>
+
+<span class="fc" id="L281">        assertEquals(&quot;PENDING&quot;, saved.getStatus());</span>
+<span class="fc" id="L282">    }</span>
+
+    // ---------- UC-07 Pay booking balance ----------
+
+    @Test
+    @DisplayName(&quot;UC-07-TC-01 Paying on time pays the full price and marks the booking PAID&quot;)
+    void payBalanceBeforeDueDate() {
+<span class="fc" id="L289">        Booking booking = bookingToPay(&quot;PENDING&quot;, ComplianceStatus.NOT_REQUIRED, TODAY.plusDays(10));</span>
+<span class="fc" id="L290">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L291">        when(bookingRepository.save(booking)).thenReturn(booking);</span>
+
+<span class="fc" id="L293">        Booking result = bookingService.payBalance(BOOKING_ID, TODAY);</span>
+
+<span class="fc" id="L295">        assertEquals(&quot;PAID&quot;, result.getStatus());</span>
+<span class="fc" id="L296">        assertEquals(500_000.0, result.getAmountPaid(), 0.001);</span>
+<span class="fc" id="L297">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-07-TC-02 Paying on the due date itself is still on time&quot;)
+    void payBalanceOnDueDate() {
+<span class="fc" id="L302">        Booking booking = bookingToPay(&quot;PENDING&quot;, ComplianceStatus.APPROVED, TODAY);</span>
+<span class="fc" id="L303">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L304">        when(bookingRepository.save(booking)).thenReturn(booking);</span>
+
+<span class="fc" id="L306">        assertEquals(&quot;PAID&quot;, bookingService.payBalance(BOOKING_ID, TODAY).getStatus());</span>
+<span class="fc" id="L307">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-07-TC-03 Paying after the due date cancels the booking and keeps the deposit&quot;)
+    void payBalanceAfterDueDateCancels() {
+<span class="fc" id="L312">        Booking booking = bookingToPay(&quot;PENDING&quot;, ComplianceStatus.NOT_REQUIRED, TODAY.minusDays(1));</span>
+<span class="fc" id="L313">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L315">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L316">                () -&gt; bookingService.payBalance(BOOKING_ID, TODAY));</span>
+
+<span class="fc" id="L318">        assertTrue(e.getMessage().contains(&quot;The booking was cancelled and the deposit is kept.&quot;));</span>
+<span class="fc" id="L319">        assertEquals(&quot;CANCELLED&quot;, booking.getStatus());</span>
+<span class="fc" id="L320">        assertEquals(0.0, booking.getRefundAmount(), 0.001);</span>
+<span class="fc" id="L321">        verify(bookingRepository).save(booking);</span>
+<span class="fc" id="L322">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-07-TC-04 Paying is rejected while compliance review is pending&quot;)
+    void payBalanceRejectedWhilePendingCompliance() {
+<span class="fc" id="L327">        Booking booking = bookingToPay(&quot;PENDING&quot;, ComplianceStatus.PENDING, TODAY.plusDays(10));</span>
+<span class="fc" id="L328">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L330">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L331">                () -&gt; bookingService.payBalance(BOOKING_ID, TODAY));</span>
+<span class="fc" id="L332">        assertTrue(e.getMessage().contains(&quot;Compliance review must be approved&quot;));</span>
+<span class="fc" id="L333">        verify(bookingRepository, never()).save(any(Booking.class));</span>
+<span class="fc" id="L334">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-07-TC-05 Paying is rejected when the booking is not PENDING&quot;)
+    void payBalanceRejectedWhenNotPending() {
+<span class="fc" id="L339">        Booking booking = bookingToPay(&quot;PAID&quot;, ComplianceStatus.NOT_REQUIRED, TODAY.plusDays(10));</span>
+<span class="fc" id="L340">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L342">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L343">                () -&gt; bookingService.payBalance(BOOKING_ID, TODAY));</span>
+<span class="fc" id="L344">        assertEquals(&quot;Only pending bookings have a balance to pay&quot;, e.getMessage());</span>
+<span class="fc" id="L345">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-07-TC-06 Paying is rejected when the booking does not exist&quot;)
+    void payBalanceRejectedForUnknownBooking() {
+<span class="fc" id="L350">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L352">        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L353">                () -&gt; bookingService.payBalance(BOOKING_ID, TODAY));</span>
+<span class="fc" id="L354">        assertEquals(&quot;Booking not found&quot;, e.getMessage());</span>
+<span class="fc" id="L355">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

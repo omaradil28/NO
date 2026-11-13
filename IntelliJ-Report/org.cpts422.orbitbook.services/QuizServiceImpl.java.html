@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuizServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">QuizServiceImpl.java</span></div><h1>QuizServiceImpl.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.QuizResult;
+import org.cpts422.orbitbook.entities.User;
+import org.cpts422.orbitbook.repositories.QuizResultRepository;
+import org.cpts422.orbitbook.repositories.UserRepository;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+public class QuizServiceImpl implements QuizService {
+
+    /** The events in the order they really happened. */
+<span class="fc" id="L16">    private static final List&lt;String&gt; EVENTS_IN_ORDER = List.of(</span>
+            &quot;Cabin fire during a launch rehearsal&quot;,
+            &quot;First crewed flight around the Moon&quot;,
+            &quot;First Moon landing&quot;,
+            &quot;Oxygen tank failure on the way to the Moon&quot;,
+            &quot;Last crewed Moon landing&quot;);
+
+    /** The order the events are shown to the customer (not the correct order). */
+<span class="fc" id="L24">    private static final List&lt;String&gt; EVENTS_SHOWN = List.of(</span>
+<span class="fc" id="L25">            EVENTS_IN_ORDER.get(2), EVENTS_IN_ORDER.get(4), EVENTS_IN_ORDER.get(0),</span>
+<span class="fc" id="L26">            EVENTS_IN_ORDER.get(3), EVENTS_IN_ORDER.get(1));</span>
+
+    private final QuizResultRepository quizResultRepository;
+    private final UserRepository userRepository;
+
+<span class="fc" id="L31">    public QuizServiceImpl(QuizResultRepository quizResultRepository, UserRepository userRepository) {</span>
+<span class="fc" id="L32">        this.quizResultRepository = quizResultRepository;</span>
+<span class="fc" id="L33">        this.userRepository = userRepository;</span>
+<span class="fc" id="L34">    }</span>
+
+    @Override
+    public List&lt;String&gt; getEventsToOrder() {
+<span class="fc" id="L38">        return EVENTS_SHOWN;</span>
+    }
+
+    @Override
+    public int getEventCount() {
+<span class="fc" id="L43">        return EVENTS_IN_ORDER.size();</span>
+    }
+
+    @Override
+    public int submitAnswers(Long userId, List&lt;Integer&gt; positions) {
+<span class="fc" id="L48">        User user = findUser(userId);</span>
+<span class="fc" id="L49">        checkDiscountNotSpent(userId);</span>
+<span class="fc" id="L50">        checkAllEventsAnswered(positions);</span>
+<span class="fc" id="L51">        int score = countCorrect(positions);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!hasUnusedDiscount(userId)) {</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">            quizResultRepository.save(new QuizResult(user, score, score == getEventCount(), LocalDate.now()));</span>
+        }
+<span class="fc" id="L55">        return score;</span>
+    }
+
+    @Override
+    public boolean hasUnusedDiscount(Long userId) {
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (userId == null) {</span>
+<span class="fc" id="L61">            return false;</span>
+        }
+<span class="fc" id="L63">        return quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(userId).isPresent();</span>
+    }
+
+    @Override
+    public void markDiscountUsed(Long userId) {
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (userId == null) {</span>
+<span class="fc" id="L69">            return;</span>
+        }
+<span class="fc" id="L71">        quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(userId).ifPresent(result -&gt; {</span>
+<span class="fc" id="L72">            result.setDiscountUsed(true);</span>
+<span class="fc" id="L73">            quizResultRepository.save(result);</span>
+<span class="fc" id="L74">        });</span>
+<span class="fc" id="L75">    }</span>
+
+    private int countCorrect(List&lt;Integer&gt; positions) {
+<span class="fc" id="L78">        int correct = 0;</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        for (int i = 0; i &lt; EVENTS_SHOWN.size(); i++) {</span>
+<span class="fc" id="L80">            int truePosition = EVENTS_IN_ORDER.indexOf(EVENTS_SHOWN.get(i)) + 1;</span>
+<span class="fc bfc" id="L81" title="All 4 branches covered.">            if (positions.get(i) != null &amp;&amp; positions.get(i) == truePosition) {</span>
+<span class="fc" id="L82">                correct++;</span>
+            }
+        }
+<span class="fc" id="L85">        return correct;</span>
+    }
+
+    private void checkAllEventsAnswered(List&lt;Integer&gt; positions) {
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        if (positions == null || positions.size() != getEventCount()) {</span>
+<span class="fc" id="L90">            throw new RuleViolationException(&quot;Please give a position for every event.&quot;);</span>
+        }
+<span class="fc" id="L92">    }</span>
+
+    // BR9: each account can use the quiz discount only once
+    private void checkDiscountNotSpent(Long userId) {
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (quizResultRepository.existsByUserIdAndDiscountUsedTrue(userId)) {</span>
+<span class="fc" id="L97">            throw new RuleViolationException(&quot;You already used your quiz discount. It can be used once per account.&quot;);</span>
+        }
+<span class="fc" id="L99">    }</span>
+
+    private User findUser(Long userId) {
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (userId == null) {</span>
+<span class="fc" id="L103">            throw new RuleViolationException(&quot;Please log in to take the quiz.&quot;);</span>
+        }
+<span class="fc" id="L105">        return userRepository.findById(userId)</span>
+<span class="fc" id="L106">                .orElseThrow(() -&gt; new RuleViolationException(&quot;Please log in to take the quiz.&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

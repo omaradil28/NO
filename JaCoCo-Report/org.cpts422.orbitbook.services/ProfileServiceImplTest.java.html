@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfileServiceImplTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">ProfileServiceImplTest.java</span></div><h1>ProfileServiceImplTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.User;
+import org.cpts422.orbitbook.entities.UserRole;
+import org.cpts422.orbitbook.repositories.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** UC-03 Edit Profile and Change Password. */
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L27">class ProfileServiceImplTest {</span>
+
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private PasswordHasher passwordHasher;
+    @Mock
+    private CredentialValidator validator;
+
+    @InjectMocks
+    private ProfileServiceImpl service;
+
+    private User user;
+
+    @BeforeEach
+    void setUp() {
+<span class="fc" id="L43">        user = new User(&quot;Alex&quot;, &quot;alex@example.com&quot;, UserRole.CUSTOMER);</span>
+<span class="fc" id="L44">        user.setId(1L);</span>
+<span class="fc" id="L45">        user.setPasswordHash(&quot;salt:oldhash&quot;);</span>
+<span class="fc" id="L46">    }</span>
+
+    // ---------- getProfile ----------
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-01: getProfile returns the user&quot;)
+    void getProfileFound() {
+<span class="fc" id="L53">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+
+<span class="fc" id="L55">        assertSame(user, service.getProfile(1L));</span>
+<span class="fc" id="L56">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-02: getProfile for an unknown id throws 'User not found.'&quot;)
+    void getProfileMissing() {
+<span class="fc" id="L61">        when(userRepository.findById(2L)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L63">        assertEquals(&quot;User not found.&quot;,</span>
+<span class="pc" id="L64">                assertThrows(AuthException.class, () -&gt; service.getProfile(2L)).getMessage());</span>
+<span class="fc" id="L65">    }</span>
+
+    // ---------- updateProfile ----------
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-03: updateProfile with a new unused email saves trimmed name and normalized email&quot;)
+    void updateProfileNewEmail() {
+<span class="fc" id="L72">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L73">        when(validator.normalizeEmail(&quot; NEW@example.com&quot;)).thenReturn(&quot;new@example.com&quot;);</span>
+<span class="fc" id="L74">        when(userRepository.findByEmail(&quot;new@example.com&quot;)).thenReturn(Optional.empty());</span>
+<span class="fc" id="L75">        when(userRepository.save(user)).thenReturn(user);</span>
+
+<span class="fc" id="L77">        User result = service.updateProfile(1L, &quot; Alexa &quot;, &quot; NEW@example.com&quot;);</span>
+
+<span class="fc" id="L79">        assertEquals(&quot;Alexa&quot;, result.getName());</span>
+<span class="fc" id="L80">        assertEquals(&quot;new@example.com&quot;, result.getEmail());</span>
+<span class="fc" id="L81">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-04: updateProfile keeping the user's own email is allowed (BR-19)&quot;)
+    void updateProfileOwnEmail() {
+<span class="fc" id="L86">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L87">        when(validator.normalizeEmail(&quot;alex@example.com&quot;)).thenReturn(&quot;alex@example.com&quot;);</span>
+<span class="fc" id="L88">        when(userRepository.findByEmail(&quot;alex@example.com&quot;)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L89">        when(userRepository.save(user)).thenReturn(user);</span>
+
+<span class="fc" id="L91">        assertEquals(&quot;Alex B&quot;, service.updateProfile(1L, &quot;Alex B&quot;, &quot;alex@example.com&quot;).getName());</span>
+<span class="fc" id="L92">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-05: updateProfile with another user's email throws and saves nothing (BR-19)&quot;)
+    void updateProfileEmailTaken() {
+<span class="fc" id="L97">        User other = new User(&quot;Bo&quot;, &quot;bo@example.com&quot;, UserRole.CUSTOMER);</span>
+<span class="fc" id="L98">        other.setId(2L);</span>
+<span class="fc" id="L99">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L100">        when(validator.normalizeEmail(&quot;bo@example.com&quot;)).thenReturn(&quot;bo@example.com&quot;);</span>
+<span class="fc" id="L101">        when(userRepository.findByEmail(&quot;bo@example.com&quot;)).thenReturn(Optional.of(other));</span>
+
+<span class="fc" id="L103">        AuthException e = assertThrows(AuthException.class,</span>
+<span class="nc" id="L104">                () -&gt; service.updateProfile(1L, &quot;Alex&quot;, &quot;bo@example.com&quot;));</span>
+
+<span class="fc" id="L106">        assertEquals(&quot;That email is already used by another account.&quot;, e.getMessage());</span>
+<span class="fc" id="L107">        assertEquals(&quot;alex@example.com&quot;, user.getEmail());</span>
+<span class="fc" id="L108">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L109">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-06: updateProfile for an unknown user throws&quot;)
+    void updateProfileUnknownUser() {
+<span class="fc" id="L114">        when(userRepository.findById(9L)).thenReturn(Optional.empty());</span>
+
+<span class="pc" id="L116">        assertThrows(AuthException.class, () -&gt; service.updateProfile(9L, &quot;Alex&quot;, &quot;a@b.com&quot;));</span>
+<span class="fc" id="L117">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-07: updateProfile propagates an invalid name and saves nothing&quot;)
+    void updateProfileInvalidName() {
+<span class="fc" id="L122">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L123">        when(validator.normalizeEmail(&quot;a@b.com&quot;)).thenReturn(&quot;a@b.com&quot;);</span>
+<span class="fc" id="L124">        doThrow(new AuthException(&quot;Name is required.&quot;)).when(validator).validateName(&quot;&quot;);</span>
+
+<span class="pc" id="L126">        assertThrows(AuthException.class, () -&gt; service.updateProfile(1L, &quot;&quot;, &quot;a@b.com&quot;));</span>
+<span class="fc" id="L127">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L128">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-08: updateProfile propagates an invalid email and saves nothing&quot;)
+    void updateProfileInvalidEmail() {
+<span class="fc" id="L133">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L134">        when(validator.normalizeEmail(&quot;bad&quot;)).thenReturn(&quot;bad&quot;);</span>
+<span class="fc" id="L135">        doThrow(new AuthException(&quot;Please enter a valid email address.&quot;)).when(validator).validateEmail(&quot;bad&quot;);</span>
+
+<span class="pc" id="L137">        assertThrows(AuthException.class, () -&gt; service.updateProfile(1L, &quot;Alex&quot;, &quot;bad&quot;));</span>
+<span class="fc" id="L138">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L139">    }</span>
+
+    // ---------- changePassword ----------
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-09: changePassword with the correct current password stores the new hash&quot;)
+    void changePasswordSuccess() {
+<span class="fc" id="L146">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L147">        when(passwordHasher.matches(&quot;old12345&quot;, &quot;salt:oldhash&quot;)).thenReturn(true);</span>
+<span class="fc" id="L148">        when(passwordHasher.hash(&quot;new12345&quot;)).thenReturn(&quot;salt:newhash&quot;);</span>
+
+<span class="fc" id="L150">        service.changePassword(1L, &quot;old12345&quot;, &quot;new12345&quot;);</span>
+
+<span class="fc" id="L152">        assertEquals(&quot;salt:newhash&quot;, user.getPasswordHash());</span>
+<span class="fc" id="L153">        verify(validator).validatePassword(&quot;new12345&quot;);</span>
+<span class="fc" id="L154">        verify(userRepository).save(user);</span>
+<span class="fc" id="L155">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-10: changePassword with a wrong current password throws and saves nothing (BR-19)&quot;)
+    void changePasswordWrongCurrent() {
+<span class="fc" id="L160">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L161">        when(passwordHasher.matches(&quot;bad&quot;, &quot;salt:oldhash&quot;)).thenReturn(false);</span>
+
+<span class="fc" id="L163">        AuthException e = assertThrows(AuthException.class,</span>
+<span class="nc" id="L164">                () -&gt; service.changePassword(1L, &quot;bad&quot;, &quot;new12345&quot;));</span>
+
+<span class="fc" id="L166">        assertEquals(&quot;Current password is incorrect.&quot;, e.getMessage());</span>
+<span class="fc" id="L167">        assertEquals(&quot;salt:oldhash&quot;, user.getPasswordHash());</span>
+<span class="fc" id="L168">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L169">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-03-TC-11: changePassword with a weak new password throws and keeps the old hash (BR-15)&quot;)
+    void changePasswordWeakNew() {
+<span class="fc" id="L174">        when(userRepository.findById(1L)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L175">        when(passwordHasher.matches(&quot;old12345&quot;, &quot;salt:oldhash&quot;)).thenReturn(true);</span>
+<span class="fc" id="L176">        doThrow(new AuthException(&quot;Password must be at least 8 characters.&quot;)).when(validator).validatePassword(&quot;x&quot;);</span>
+
+<span class="pc" id="L178">        assertThrows(AuthException.class, () -&gt; service.changePassword(1L, &quot;old12345&quot;, &quot;x&quot;));</span>
+
+<span class="fc" id="L180">        assertEquals(&quot;salt:oldhash&quot;, user.getPasswordHash());</span>
+<span class="fc" id="L181">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L182">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
