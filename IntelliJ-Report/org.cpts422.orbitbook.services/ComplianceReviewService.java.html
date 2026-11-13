@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComplianceReviewService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">ComplianceReviewService.java</span></div><h1>ComplianceReviewService.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.ComplianceStatus;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.springframework.lang.NonNull;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class ComplianceReviewService {
+
+    private final BookingRepository bookingRepository;
+
+<span class="fc" id="L17">    public ComplianceReviewService(BookingRepository bookingRepository) {</span>
+<span class="fc" id="L18">        this.bookingRepository = bookingRepository;</span>
+<span class="fc" id="L19">    }</span>
+
+    public List&lt;Booking&gt; findPendingReviews() {
+<span class="fc" id="L22">        return bookingRepository.findByComplianceStatus(ComplianceStatus.PENDING);</span>
+    }
+
+    public Booking approve(@NonNull Long bookingId) {
+<span class="fc" id="L26">        Booking booking = findPendingBooking(bookingId);</span>
+<span class="fc" id="L27">        releaseIfExpired(booking, LocalDateTime.now());</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (booking.getComplianceStatus() != ComplianceStatus.PENDING) {</span>
+<span class="fc" id="L29">            throw new IllegalStateException(&quot;The compliance review deadline has passed; the booking was released&quot;);</span>
+        }
+<span class="fc" id="L31">        booking.setComplianceStatus(ComplianceStatus.APPROVED);</span>
+<span class="fc" id="L32">        booking.setComplianceReviewDeadline(null);</span>
+<span class="fc" id="L33">        return bookingRepository.save(booking);</span>
+    }
+
+    public Booking reject(@NonNull Long bookingId) {
+<span class="fc" id="L37">        Booking booking = findPendingBooking(bookingId);</span>
+<span class="fc" id="L38">        releaseIfExpired(booking, LocalDateTime.now());</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (booking.getComplianceStatus() != ComplianceStatus.PENDING) {</span>
+<span class="fc" id="L40">            throw new IllegalStateException(&quot;The compliance review deadline has passed; the booking was released&quot;);</span>
+        }
+<span class="fc" id="L42">        releaseBooking(booking, ComplianceStatus.REJECTED);</span>
+<span class="fc" id="L43">        return bookingRepository.save(booking);</span>
+    }
+
+    public int releaseExpiredReviews(LocalDateTime now) {
+<span class="fc" id="L47">        List&lt;Booking&gt; expired = bookingRepository</span>
+<span class="fc" id="L48">                .findByComplianceStatusAndComplianceReviewDeadlineLessThanEqual(</span>
+                        ComplianceStatus.PENDING, now);
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (Booking booking : expired) {</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (booking == null) {</span>
+<span class="fc" id="L52">                throw new IllegalStateException(&quot;Compliance review query returned an empty booking record&quot;);</span>
+            }
+<span class="fc" id="L54">            releaseBooking(booking, ComplianceStatus.AUTO_RELEASED);</span>
+<span class="fc" id="L55">            bookingRepository.save(booking);</span>
+<span class="fc" id="L56">        }</span>
+<span class="fc" id="L57">        return expired.size();</span>
+    }
+
+    private void releaseIfExpired(Booking booking, LocalDateTime now) {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (booking.getComplianceReviewDeadline() != null</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">                &amp;&amp; !booking.getComplianceReviewDeadline().isAfter(now)) {</span>
+<span class="fc" id="L63">            releaseBooking(booking, ComplianceStatus.AUTO_RELEASED);</span>
+<span class="fc" id="L64">            bookingRepository.save(booking);</span>
+        }
+<span class="fc" id="L66">    }</span>
+
+    private void releaseBooking(Booking booking, ComplianceStatus complianceStatus) {
+<span class="fc" id="L69">        booking.setComplianceStatus(complianceStatus);</span>
+<span class="fc" id="L70">        booking.setComplianceReviewDeadline(null);</span>
+<span class="fc" id="L71">        booking.setRefundAmount(booking.getAmountPaid());</span>
+<span class="fc" id="L72">        booking.setStatus(&quot;CANCELLED&quot;);</span>
+<span class="fc" id="L73">    }</span>
+
+    @NonNull
+    private Booking findPendingBooking(@NonNull Long bookingId) {
+<span class="fc" id="L77">        Booking booking = bookingRepository.findById(bookingId)</span>
+<span class="fc" id="L78">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Booking not found&quot;));</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (booking.getComplianceStatus() != ComplianceStatus.PENDING) {</span>
+<span class="fc" id="L80">            throw new IllegalStateException(&quot;This booking does not have a pending compliance review&quot;);</span>
+        }
+<span class="fc" id="L82">        return booking;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

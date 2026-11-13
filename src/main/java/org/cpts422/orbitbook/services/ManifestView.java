@@ -36,4 +36,5 @@ public class ManifestView {
     public List<Booking> getActiveBookings() {
         return activeBookings;
     }
+
 }

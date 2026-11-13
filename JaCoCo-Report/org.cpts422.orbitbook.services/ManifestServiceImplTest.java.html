@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ManifestServiceImplTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">ManifestServiceImplTest.java</span></div><h1>ManifestServiceImplTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L22">class ManifestServiceImplTest {</span>
+
+    @Mock
+    private BookingRepository bookingRepository;
+
+    @Mock
+    private LaunchRepository launchRepository;
+
+    @Mock
+    private CapacityCalculator capacityCalculator;
+
+    @Mock
+    private RoleGuard roleGuard;
+
+    @InjectMocks
+    private ManifestServiceImpl manifestService;
+
+    private Launch launch;
+    private Booking booking;
+
+    @BeforeEach
+    void setUp() {
+<span class="fc" id="L44">        launch = new Launch();</span>
+<span class="fc" id="L45">        launch.setId(10L);</span>
+<span class="fc" id="L46">        launch.setMaxMassKg(1000.0);</span>
+<span class="fc" id="L47">        launch.setStatus(&quot;SCHEDULED&quot;);</span>
+
+<span class="fc" id="L49">        booking = new Booking();</span>
+<span class="fc" id="L50">        booking.setId(100L);</span>
+<span class="fc" id="L51">        booking.setLaunch(launch);</span>
+<span class="fc" id="L52">        booking.setManifestStatus(StatusNames.REVIEW_AWAITING);</span>
+<span class="fc" id="L53">        booking.setStatus(&quot;ACTIVE&quot;);</span>
+<span class="fc" id="L54">        booking.setAmountPaid(2000.0);</span>
+<span class="fc" id="L55">    }</span>
+
+    @Test
+    void testListLaunches() {
+<span class="fc" id="L59">        LaunchSummary summary = new LaunchSummary(launch, 200.0, 800.0);</span>
+<span class="fc" id="L60">        when(capacityCalculator.summarizeAll()).thenReturn(List.of(summary));</span>
+
+<span class="fc" id="L62">        List&lt;LaunchSummary&gt; result = manifestService.listLaunches(1L);</span>
+
+<span class="fc" id="L64">        assertEquals(1, result.size());</span>
+<span class="fc" id="L65">        verify(roleGuard).requireManager(1L);</span>
+<span class="fc" id="L66">    }</span>
+
+    @Test
+    void testFindPendingBookingsFiltersCancelled() {
+<span class="fc" id="L70">        Booking cancelled = new Booking();</span>
+<span class="fc" id="L71">        cancelled.setStatus(StatusNames.BOOKING_CANCELLED);</span>
+
+<span class="fc" id="L73">        when(bookingRepository.findByManifestStatus(StatusNames.REVIEW_AWAITING))</span>
+<span class="fc" id="L74">                .thenReturn(List.of(booking, cancelled));</span>
+
+<span class="fc" id="L76">        List&lt;Booking&gt; result = manifestService.findPendingBookings(1L);</span>
+
+<span class="fc" id="L78">        assertEquals(1, result.size());</span>
+<span class="fc" id="L79">        assertSame(booking, result.get(0));</span>
+<span class="fc" id="L80">    }</span>
+
+    @Test
+    void testConfirmBookingSuccess() {
+<span class="fc" id="L84">        when(bookingRepository.findById(100L)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L85">        when(capacityCalculator.massUsedKg(10L)).thenReturn(800.0);</span>
+
+<span class="fc" id="L87">        manifestService.confirmBooking(1L, 100L);</span>
+
+<span class="fc" id="L89">        assertEquals(StatusNames.REVIEW_CONFIRMED, booking.getManifestStatus());</span>
+<span class="fc" id="L90">        verify(bookingRepository).save(booking);</span>
+<span class="fc" id="L91">    }</span>
+
+    @Test
+    void testConfirmBookingNotFound() {
+<span class="fc" id="L95">        when(bookingRepository.findById(999L)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L97">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L98">                manifestService.confirmBooking(1L, 999L)</span>
+        );
+<span class="fc" id="L100">    }</span>
+
+    @Test
+    void testConfirmBookingAlreadyReviewed() {
+<span class="fc" id="L104">        booking.setManifestStatus(StatusNames.REVIEW_CONFIRMED);</span>
+<span class="fc" id="L105">        when(bookingRepository.findById(100L)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L107">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L108">                manifestService.confirmBooking(1L, 100L)</span>
+        );
+<span class="fc" id="L110">    }</span>
+
+    @Test
+    void testConfirmBookingLaunchScrubbed() {
+<span class="fc" id="L114">        launch.setStatus(StatusNames.LAUNCH_SCRUBBED);</span>
+<span class="fc" id="L115">        when(bookingRepository.findById(100L)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L117">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L118">                manifestService.confirmBooking(1L, 100L)</span>
+        );
+<span class="fc" id="L120">    }</span>
+
+    @Test
+    void testConfirmBookingOverCapacity() {
+<span class="fc" id="L124">        when(bookingRepository.findById(100L)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L125">        when(capacityCalculator.massUsedKg(10L)).thenReturn(1050.0);</span>
+
+<span class="fc" id="L127">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L128">                manifestService.confirmBooking(1L, 100L)</span>
+        );
+<span class="fc" id="L130">    }</span>
+
+    @Test
+    void testDenyBookingSuccess() {
+<span class="fc" id="L134">        when(bookingRepository.findById(100L)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L136">        manifestService.denyBooking(1L, 100L);</span>
+
+<span class="fc" id="L138">        assertEquals(StatusNames.REVIEW_DENIED, booking.getManifestStatus());</span>
+<span class="fc" id="L139">        assertEquals(StatusNames.BOOKING_CANCELLED, booking.getStatus());</span>
+<span class="fc" id="L140">        assertEquals(2000.0, booking.getRefundAmount());</span>
+<span class="fc" id="L141">        verify(bookingRepository).save(booking);</span>
+<span class="fc" id="L142">    }</span>
+
+    @Test
+    void testGetManifestSuccess() {
+<span class="fc" id="L146">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L147">        when(capacityCalculator.massUsedKg(10L)).thenReturn(400.0);</span>
+<span class="fc" id="L148">        when(capacityCalculator.remainingKg(launch)).thenReturn(600.0);</span>
+<span class="fc" id="L149">        when(capacityCalculator.activeBookings(10L)).thenReturn(List.of(booking));</span>
+
+<span class="fc" id="L151">        ManifestView view = manifestService.getManifest(1L, 10L);</span>
+
+<span class="fc" id="L153">        assertNotNull(view);</span>
+<span class="fc" id="L154">        assertSame(launch, view.getLaunch());</span>
+<span class="fc" id="L155">        assertEquals(400.0, view.getMassUsedKg());</span>
+<span class="fc" id="L156">        assertEquals(600.0, view.getRemainingKg());</span>
+<span class="fc" id="L157">        assertEquals(1, view.getActiveBookings().size());</span>
+<span class="fc" id="L158">    }</span>
+
+    @Test
+    void testGetManifestLaunchNotFound() {
+<span class="fc" id="L162">        when(launchRepository.findById(99L)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L164">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L165">                manifestService.getManifest(1L, 99L)</span>
+        );
+<span class="fc" id="L167">    }</span>
+
+    @Test
+    void testBumpLowestPrioritySelectsLatestAndPaysCompensation() {
+<span class="fc" id="L171">        Booking earlier = new Booking();</span>
+<span class="fc" id="L172">        earlier.setId(1L);</span>
+<span class="fc" id="L173">        earlier.setBookingDate(LocalDate.of(2026, 1, 1));</span>
+<span class="fc" id="L174">        earlier.setAmountPaid(1000.0);</span>
+
+<span class="fc" id="L176">        Booking latest = new Booking();</span>
+<span class="fc" id="L177">        latest.setId(2L);</span>
+<span class="fc" id="L178">        latest.setBookingDate(LocalDate.of(2026, 5, 1));</span>
+<span class="fc" id="L179">        latest.setAmountPaid(1000.0);</span>
+
+<span class="fc" id="L181">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L182">        when(capacityCalculator.activeBookings(10L)).thenReturn(List.of(earlier, latest));</span>
+
+<span class="fc" id="L184">        Booking bumped = manifestService.bumpLowestPriority(1L, 10L);</span>
+
+<span class="fc" id="L186">        assertSame(latest, bumped);</span>
+<span class="fc" id="L187">        assertEquals(StatusNames.REVIEW_BUMPED, latest.getManifestStatus());</span>
+<span class="fc" id="L188">        assertEquals(StatusNames.BOOKING_CANCELLED, latest.getStatus());</span>
+<span class="fc" id="L189">        assertEquals(1100.0, latest.getRefundAmount(), 0.001);</span>
+<span class="fc" id="L190">        verify(bookingRepository).save(latest);</span>
+<span class="fc" id="L191">    }</span>
+
+    @Test
+    void testBumpLowestPriorityNoActiveBookingsThrowsException() {
+<span class="fc" id="L195">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L196">        when(capacityCalculator.activeBookings(10L)).thenReturn(List.of());</span>
+
+<span class="fc" id="L198">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L199">                manifestService.bumpLowestPriority(1L, 10L)</span>
+        );
+<span class="fc" id="L201">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

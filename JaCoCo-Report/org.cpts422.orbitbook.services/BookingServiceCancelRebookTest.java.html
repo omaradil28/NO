@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingServiceCancelRebookTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">BookingServiceCancelRebookTest.java</span></div><h1>BookingServiceCancelRebookTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.ComplianceStatus;
+import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * Unit tests for the cancel (UC-08) and rebook (UC-09) methods of BookingServiceImpl.
+ * Kept in their own class so each teammate edits a separate file.
+ * The repositories and the collaborating services are mocked.
+ */
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L36">class BookingServiceCancelRebookTest {</span>
+
+<span class="fc" id="L38">    private static final LocalDate TODAY = LocalDate.of(2026, 11, 12);</span>
+<span class="fc" id="L39">    private static final LocalDate LAUNCH_DATE = TODAY.plusDays(100);</span>
+<span class="fc" id="L40">    private static final Long BOOKING_ID = 11L;</span>
+<span class="fc" id="L41">    private static final Long NEW_LAUNCH_ID = 4L;</span>
+
+    @Mock
+    private BookingRepository bookingRepository;
+
+    @Mock
+    private LaunchRepository launchRepository;
+
+    @Mock
+    private PricingService pricingService;
+
+    @Mock
+    private CancellationService cancellationService;
+
+    @Mock
+    private QuizService quizService;
+
+    @InjectMocks
+    private BookingServiceImpl bookingService;
+
+    private Launch launch(LocalDate date, double maxMass, String status, int delayDays) {
+<span class="fc" id="L62">        Launch launch = new Launch(&quot;Falcon Test&quot;, date, maxMass);</span>
+<span class="fc" id="L63">        launch.setStatus(status);</span>
+<span class="fc" id="L64">        launch.setDelayDays(delayDays);</span>
+<span class="fc" id="L65">        return launch;</span>
+    }
+
+    private Booking booking(String status, Launch launch) {
+<span class="fc" id="L69">        Booking booking = new Booking();</span>
+<span class="fc" id="L70">        booking.setStatus(status);</span>
+<span class="fc" id="L71">        booking.setLaunch(launch);</span>
+<span class="fc" id="L72">        booking.setTotalPrice(500_000);</span>
+<span class="fc" id="L73">        booking.setAmountPaid(100_000);</span>
+<span class="fc" id="L74">        booking.setMassKg(100);</span>
+<span class="fc" id="L75">        return booking;</span>
+    }
+
+    // ---------- UC-08 Cancel booking ----------
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-11 Cancelling stores the refund from the cancellation service and sets CANCELLED&quot;)
+    void cancelStoresRefund() {
+<span class="fc" id="L83">        Launch launch = launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 0);</span>
+<span class="fc" id="L84">        Booking booking = booking(&quot;PENDING&quot;, launch);</span>
+<span class="fc" id="L85">        booking.setComplianceStatus(ComplianceStatus.NOT_REQUIRED);</span>
+<span class="fc" id="L86">        booking.setComplianceReviewDeadline(LocalDateTime.now().plusDays(3));</span>
+<span class="fc" id="L87">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L88">        when(cancellationService.calculateRefund(500_000, 100_000, 100, 0)).thenReturn(80_000.0);</span>
+<span class="fc" id="L89">        when(bookingRepository.save(booking)).thenReturn(booking);</span>
+
+<span class="fc" id="L91">        Booking result = bookingService.cancelBooking(BOOKING_ID, TODAY);</span>
+
+<span class="fc" id="L93">        assertEquals(&quot;CANCELLED&quot;, result.getStatus());</span>
+<span class="fc" id="L94">        assertEquals(80_000.0, result.getRefundAmount(), 0.001);</span>
+<span class="fc" id="L95">        assertEquals(ComplianceStatus.NOT_REQUIRED, result.getComplianceStatus());</span>
+<span class="fc" id="L96">        assertNull(result.getComplianceReviewDeadline());</span>
+<span class="fc" id="L97">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-12 Cancelling a booking with compliance pending also cancels the compliance review&quot;)
+    void cancelCancelsPendingCompliance() {
+<span class="fc" id="L102">        Launch launch = launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 0);</span>
+<span class="fc" id="L103">        Booking booking = booking(&quot;PAID&quot;, launch);</span>
+<span class="fc" id="L104">        booking.setComplianceStatus(ComplianceStatus.PENDING);</span>
+<span class="fc" id="L105">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L106">        when(cancellationService.calculateRefund(500_000, 100_000, 100, 0)).thenReturn(0.0);</span>
+<span class="fc" id="L107">        when(bookingRepository.save(booking)).thenReturn(booking);</span>
+
+<span class="fc" id="L109">        Booking result = bookingService.cancelBooking(BOOKING_ID, TODAY);</span>
+
+<span class="fc" id="L111">        assertEquals(ComplianceStatus.CANCELLED, result.getComplianceStatus());</span>
+<span class="fc" id="L112">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-13 Cancelling an already cancelled booking is rejected&quot;)
+    void cancelRejectsCancelledBooking() {
+<span class="fc" id="L117">        Booking booking = booking(&quot;CANCELLED&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 0));</span>
+<span class="fc" id="L118">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L120">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L121">                () -&gt; bookingService.cancelBooking(BOOKING_ID, TODAY));</span>
+<span class="fc" id="L122">        assertEquals(&quot;This booking can no longer be cancelled&quot;, e.getMessage());</span>
+<span class="fc" id="L123">        verify(bookingRepository, never()).save(any(Booking.class));</span>
+<span class="fc" id="L124">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-14 Cancelling a completed booking is rejected&quot;)
+    void cancelRejectsCompletedBooking() {
+<span class="fc" id="L129">        Booking booking = booking(&quot;COMPLETED&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 0));</span>
+<span class="fc" id="L130">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+
+<span class="pc" id="L132">        assertThrows(IllegalStateException.class, () -&gt; bookingService.cancelBooking(BOOKING_ID, TODAY));</span>
+<span class="fc" id="L133">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-08-TC-15 Cancelling an unknown booking is rejected&quot;)
+    void cancelRejectsUnknownBooking() {
+<span class="fc" id="L138">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.empty());</span>
+
+<span class="pc" id="L140">        assertThrows(IllegalArgumentException.class, () -&gt; bookingService.cancelBooking(BOOKING_ID, TODAY));</span>
+<span class="fc" id="L141">    }</span>
+
+    // ---------- UC-09 Rebook after launch delay ----------
+
+    @Test
+    @DisplayName(&quot;UC-09-TC-01 A launch delayed more than 14 days can be rebooked for free&quot;)
+    void rebookMovesBookingToNewLaunch() {
+<span class="fc" id="L148">        Booking booking = booking(&quot;PAID&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 15));</span>
+<span class="fc" id="L149">        Launch newLaunch = launch(LAUNCH_DATE.plusDays(60), 1000, &quot;SCHEDULED&quot;, 0);</span>
+<span class="fc" id="L150">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L151">        when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));</span>
+<span class="fc" id="L152">        when(bookingRepository.findByLaunch(newLaunch)).thenReturn(List.of());</span>
+<span class="fc" id="L153">        when(bookingRepository.save(booking)).thenReturn(booking);</span>
+
+<span class="fc" id="L155">        Booking result = bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY);</span>
+
+<span class="fc" id="L157">        assertSame(newLaunch, result.getLaunch());</span>
+<span class="fc" id="L158">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-09-TC-02 A delay of exactly 14 days does not qualify for free rebooking&quot;)
+    void rebookRejectsDelayOfFourteenDays() {
+<span class="fc" id="L163">        Booking booking = booking(&quot;PAID&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 14));</span>
+<span class="fc" id="L164">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+
+<span class="fc" id="L166">        IllegalStateException e = assertThrows(IllegalStateException.class,</span>
+<span class="nc" id="L167">                () -&gt; bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));</span>
+<span class="fc" id="L168">        assertTrue(e.getMessage().contains(&quot;delayed more than 14 days&quot;));</span>
+<span class="fc" id="L169">        verify(bookingRepository, never()).save(any(Booking.class));</span>
+<span class="fc" id="L170">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-09-TC-03 Rebooking to a launch that does not exist is rejected&quot;)
+    void rebookRejectsUnknownNewLaunch() {
+<span class="fc" id="L175">        Booking booking = booking(&quot;PAID&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 20));</span>
+<span class="fc" id="L176">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L177">        when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L179">        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,</span>
+<span class="nc" id="L180">                () -&gt; bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));</span>
+<span class="fc" id="L181">        assertEquals(&quot;Launch not found&quot;, e.getMessage());</span>
+<span class="fc" id="L182">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-09-TC-04 Rebooking to a scrubbed launch is rejected&quot;)
+    void rebookRejectsScrubbedNewLaunch() {
+<span class="fc" id="L187">        Booking booking = booking(&quot;PAID&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 20));</span>
+<span class="fc" id="L188">        Launch newLaunch = launch(LAUNCH_DATE.plusDays(60), 1000, &quot;SCRUBBED&quot;, 0);</span>
+<span class="fc" id="L189">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L190">        when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));</span>
+
+<span class="pc" id="L192">        assertThrows(IllegalStateException.class, () -&gt; bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));</span>
+<span class="fc" id="L193">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-09-TC-05 Rebooking to a launch that is not in the future is rejected&quot;)
+    void rebookRejectsPastNewLaunch() {
+<span class="fc" id="L198">        Booking booking = booking(&quot;PAID&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 20));</span>
+<span class="fc" id="L199">        Launch newLaunch = launch(TODAY, 1000, &quot;SCHEDULED&quot;, 0);</span>
+<span class="fc" id="L200">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L201">        when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));</span>
+
+<span class="pc" id="L203">        assertThrows(IllegalStateException.class, () -&gt; bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));</span>
+<span class="fc" id="L204">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-09-TC-06 Rebooking to a launch without enough capacity is rejected&quot;)
+    void rebookRejectsFullNewLaunch() {
+<span class="fc" id="L209">        Booking booking = booking(&quot;PAID&quot;, launch(LAUNCH_DATE, 1000, &quot;SCHEDULED&quot;, 20));</span>
+<span class="fc" id="L210">        Launch newLaunch = launch(LAUNCH_DATE.plusDays(60), 150, &quot;SCHEDULED&quot;, 0);</span>
+<span class="fc" id="L211">        Booking other = new Booking();</span>
+<span class="fc" id="L212">        other.setMassKg(100);</span>
+<span class="fc" id="L213">        other.setStatus(&quot;PAID&quot;);</span>
+<span class="fc" id="L214">        when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));</span>
+<span class="fc" id="L215">        when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));</span>
+<span class="fc" id="L216">        when(bookingRepository.findByLaunch(newLaunch)).thenReturn(List.of(other));</span>
+
+<span class="pc" id="L218">        assertThrows(IllegalStateException.class, () -&gt; bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));</span>
+<span class="fc" id="L219">        verify(bookingRepository, never()).save(any(Booking.class));</span>
+<span class="fc" id="L220">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

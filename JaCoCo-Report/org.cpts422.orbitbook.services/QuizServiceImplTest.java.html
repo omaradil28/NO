@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuizServiceImplTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">QuizServiceImplTest.java</span></div><h1>QuizServiceImplTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.QuizResult;
+import org.cpts422.orbitbook.entities.User;
+import org.cpts422.orbitbook.entities.UserRole;
+import org.cpts422.orbitbook.repositories.QuizResultRepository;
+import org.cpts422.orbitbook.repositories.UserRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * Unit tests for QuizServiceImpl (UC-10 Take Apollo Timeline Quiz, BR-05).
+ * Both repositories are mocked.
+ */
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L35">class QuizServiceImplTest {</span>
+
+<span class="fc" id="L37">    private static final Long USER_ID = 7L;</span>
+    // The events are shown in a fixed order; these are the correct positions for that order.
+<span class="fc" id="L39">    private static final List&lt;Integer&gt; ALL_CORRECT = List.of(3, 5, 1, 4, 2);</span>
+
+    @Mock
+    private QuizResultRepository quizResultRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @InjectMocks
+    private QuizServiceImpl quizService;
+
+    private User user() {
+<span class="fc" id="L51">        return new User(&quot;Test User&quot;, &quot;test@email.com&quot;, UserRole.CUSTOMER);</span>
+    }
+
+    // ---------- getEventsToOrder / getEventCount ----------
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-01 The quiz shows five events&quot;)
+    void quizShowsFiveEvents() {
+<span class="fc" id="L59">        assertEquals(5, quizService.getEventsToOrder().size());</span>
+<span class="fc" id="L60">        assertEquals(5, quizService.getEventCount());</span>
+<span class="fc" id="L61">    }</span>
+
+    // ---------- submitAnswers ----------
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-02 Perfect answers score 5 and save a perfect result&quot;)
+    void perfectAnswersSavePerfectResult() {
+<span class="fc" id="L68">        User user = user();</span>
+<span class="fc" id="L69">        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));</span>
+<span class="fc" id="L70">        when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);</span>
+<span class="fc" id="L71">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L72">                .thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L74">        int score = quizService.submitAnswers(USER_ID, ALL_CORRECT);</span>
+
+<span class="fc" id="L76">        assertEquals(5, score);</span>
+<span class="fc" id="L77">        ArgumentCaptor&lt;QuizResult&gt; captor = ArgumentCaptor.forClass(QuizResult.class);</span>
+<span class="fc" id="L78">        verify(quizResultRepository).save(captor.capture());</span>
+<span class="fc" id="L79">        assertTrue(captor.getValue().isPerfect());</span>
+<span class="fc" id="L80">        assertEquals(5, captor.getValue().getScore());</span>
+<span class="fc" id="L81">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-03 Wrong answers score only the correct ones and save a non-perfect result&quot;)
+    void wrongAnswersSaveNonPerfectResult() {
+<span class="fc" id="L86">        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));</span>
+<span class="fc" id="L87">        when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);</span>
+<span class="fc" id="L88">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L89">                .thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L91">        int score = quizService.submitAnswers(USER_ID, List.of(1, 1, 1, 1, 1));</span>
+
+<span class="fc" id="L93">        assertEquals(1, score);</span>
+<span class="fc" id="L94">        ArgumentCaptor&lt;QuizResult&gt; captor = ArgumentCaptor.forClass(QuizResult.class);</span>
+<span class="fc" id="L95">        verify(quizResultRepository).save(captor.capture());</span>
+<span class="fc" id="L96">        assertFalse(captor.getValue().isPerfect());</span>
+<span class="fc" id="L97">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-04 A missing (null) answer counts as wrong&quot;)
+    void nullAnswerCountsAsWrong() {
+<span class="fc" id="L102">        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));</span>
+<span class="fc" id="L103">        when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);</span>
+<span class="fc" id="L104">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L105">                .thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L107">        int score = quizService.submitAnswers(USER_ID, Arrays.asList(3, null, 1, 4, 2));</span>
+
+<span class="fc" id="L109">        assertEquals(4, score);</span>
+<span class="fc" id="L110">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-05 No new result is saved while an unused perfect discount already exists&quot;)
+    void noSaveWhenUnusedDiscountExists() {
+<span class="fc" id="L115">        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));</span>
+<span class="fc" id="L116">        when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);</span>
+<span class="fc" id="L117">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L118">                .thenReturn(Optional.of(new QuizResult(user(), 5, true, null)));</span>
+
+<span class="fc" id="L120">        int score = quizService.submitAnswers(USER_ID, ALL_CORRECT);</span>
+
+<span class="fc" id="L122">        assertEquals(5, score);</span>
+<span class="fc" id="L123">        verify(quizResultRepository, never()).save(any(QuizResult.class));</span>
+<span class="fc" id="L124">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-06 Quiz is rejected when the user is not logged in (null id)&quot;)
+    void rejectsNullUserId() {
+<span class="fc" id="L129">        RuleViolationException e = assertThrows(RuleViolationException.class,</span>
+<span class="nc" id="L130">                () -&gt; quizService.submitAnswers(null, ALL_CORRECT));</span>
+<span class="fc" id="L131">        assertEquals(&quot;Please log in to take the quiz.&quot;, e.getMessage());</span>
+<span class="fc" id="L132">        verifyNoInteractions(quizResultRepository);</span>
+<span class="fc" id="L133">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-07 Quiz is rejected when the user does not exist&quot;)
+    void rejectsUnknownUser() {
+<span class="fc" id="L138">        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L140">        RuleViolationException e = assertThrows(RuleViolationException.class,</span>
+<span class="nc" id="L141">                () -&gt; quizService.submitAnswers(USER_ID, ALL_CORRECT));</span>
+<span class="fc" id="L142">        assertEquals(&quot;Please log in to take the quiz.&quot;, e.getMessage());</span>
+<span class="fc" id="L143">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-08 Quiz is rejected once the discount has been used (once per account)&quot;)
+    void rejectsWhenDiscountAlreadySpent() {
+<span class="fc" id="L148">        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));</span>
+<span class="fc" id="L149">        when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(true);</span>
+
+<span class="fc" id="L151">        RuleViolationException e = assertThrows(RuleViolationException.class,</span>
+<span class="nc" id="L152">                () -&gt; quizService.submitAnswers(USER_ID, ALL_CORRECT));</span>
+<span class="fc" id="L153">        assertTrue(e.getMessage().contains(&quot;already used your quiz discount&quot;));</span>
+<span class="fc" id="L154">        verify(quizResultRepository, never()).save(any(QuizResult.class));</span>
+<span class="fc" id="L155">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-09 Quiz is rejected when the answer list is null&quot;)
+    void rejectsNullAnswers() {
+<span class="fc" id="L160">        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));</span>
+<span class="fc" id="L161">        when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);</span>
+
+<span class="pc" id="L163">        assertThrows(RuleViolationException.class, () -&gt; quizService.submitAnswers(USER_ID, null));</span>
+<span class="fc" id="L164">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-10 Quiz is rejected when not every event has a position&quot;)
+    void rejectsWrongNumberOfAnswers() {
+<span class="fc" id="L169">        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));</span>
+<span class="fc" id="L170">        when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);</span>
+
+<span class="fc" id="L172">        RuleViolationException e = assertThrows(RuleViolationException.class,</span>
+<span class="nc" id="L173">                () -&gt; quizService.submitAnswers(USER_ID, List.of(1, 2, 3, 4)));</span>
+<span class="fc" id="L174">        assertEquals(&quot;Please give a position for every event.&quot;, e.getMessage());</span>
+<span class="fc" id="L175">    }</span>
+
+    // ---------- hasUnusedDiscount ----------
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-11 Null user id has no discount (repository not touched)&quot;)
+    void noDiscountForNullUser() {
+<span class="fc" id="L182">        assertFalse(quizService.hasUnusedDiscount(null));</span>
+<span class="fc" id="L183">        verifyNoInteractions(quizResultRepository);</span>
+<span class="fc" id="L184">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-12 A user with an unused perfect result has a discount&quot;)
+    void hasDiscountWhenUnusedPerfectResultExists() {
+<span class="fc" id="L189">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L190">                .thenReturn(Optional.of(new QuizResult(user(), 5, true, null)));</span>
+
+<span class="fc" id="L192">        assertTrue(quizService.hasUnusedDiscount(USER_ID));</span>
+<span class="fc" id="L193">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-13 A user with no unused perfect result has no discount&quot;)
+    void noDiscountWhenNoUnusedPerfectResult() {
+<span class="fc" id="L198">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L199">                .thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L201">        assertFalse(quizService.hasUnusedDiscount(USER_ID));</span>
+<span class="fc" id="L202">    }</span>
+
+    // ---------- markDiscountUsed ----------
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-14 Marking used with a null user id does nothing&quot;)
+    void markUsedIgnoresNullUser() {
+<span class="fc" id="L209">        quizService.markDiscountUsed(null);</span>
+<span class="fc" id="L210">        verifyNoInteractions(quizResultRepository);</span>
+<span class="fc" id="L211">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-15 Marking used flags the unused perfect result and saves it&quot;)
+    void markUsedFlagsAndSavesResult() {
+<span class="fc" id="L216">        QuizResult result = new QuizResult(user(), 5, true, null);</span>
+<span class="fc" id="L217">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L218">                .thenReturn(Optional.of(result));</span>
+
+<span class="fc" id="L220">        quizService.markDiscountUsed(USER_ID);</span>
+
+<span class="fc" id="L222">        assertTrue(result.isDiscountUsed());</span>
+<span class="fc" id="L223">        verify(quizResultRepository).save(result);</span>
+<span class="fc" id="L224">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-10-TC-16 Marking used with no unused perfect result saves nothing&quot;)
+    void markUsedDoesNothingWithoutResult() {
+<span class="fc" id="L229">        when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))</span>
+<span class="fc" id="L230">                .thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L232">        quizService.markDiscountUsed(USER_ID);</span>
+
+<span class="fc" id="L234">        verify(quizResultRepository, never()).save(any(QuizResult.class));</span>
+<span class="fc" id="L235">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

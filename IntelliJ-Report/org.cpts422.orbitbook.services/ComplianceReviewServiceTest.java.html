@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComplianceReviewServiceTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">ComplianceReviewServiceTest.java</span></div><h1>ComplianceReviewServiceTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.ComplianceStatus;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** UC-15 Review Compliance Booking. */
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L30">class ComplianceReviewServiceTest {</span>
+
+    @Mock
+    private BookingRepository bookingRepository;
+
+    @InjectMocks
+    private ComplianceReviewService service;
+
+    private Booking booking(ComplianceStatus status, LocalDateTime deadline) {
+<span class="fc" id="L39">        Booking booking = new Booking();</span>
+<span class="fc" id="L40">        booking.setId(1L);</span>
+<span class="fc" id="L41">        booking.setComplianceStatus(status);</span>
+<span class="fc" id="L42">        booking.setComplianceReviewDeadline(deadline);</span>
+<span class="fc" id="L43">        booking.setAmountPaid(250.0);</span>
+<span class="fc" id="L44">        booking.setStatus(&quot;PENDING&quot;);</span>
+<span class="fc" id="L45">        return booking;</span>
+    }
+
+    // ---------- findPendingReviews ----------
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-01: findPendingReviews returns the repository's PENDING bookings&quot;)
+    void findPendingReviewsReturnsPending() {
+<span class="fc" id="L53">        List&lt;Booking&gt; pending = List.of(booking(ComplianceStatus.PENDING, null));</span>
+<span class="fc" id="L54">        when(bookingRepository.findByComplianceStatus(ComplianceStatus.PENDING)).thenReturn(pending);</span>
+
+<span class="fc" id="L56">        assertSame(pending, service.findPendingReviews());</span>
+<span class="fc" id="L57">    }</span>
+
+    // ---------- approve ----------
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-02: approve with a future deadline sets APPROVED and clears the deadline&quot;)
+    void approveFutureDeadline() {
+<span class="fc" id="L64">        Booking b = booking(ComplianceStatus.PENDING, LocalDateTime.now().plusDays(1));</span>
+<span class="fc" id="L65">        when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));</span>
+<span class="fc" id="L66">        when(bookingRepository.save(b)).thenReturn(b);</span>
+
+<span class="fc" id="L68">        Booking result = service.approve(1L);</span>
+
+<span class="fc" id="L70">        assertEquals(ComplianceStatus.APPROVED, result.getComplianceStatus());</span>
+<span class="fc" id="L71">        assertNull(result.getComplianceReviewDeadline());</span>
+<span class="fc" id="L72">        assertEquals(&quot;PENDING&quot;, result.getStatus());</span>
+<span class="fc" id="L73">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-03: approve with no deadline set sets APPROVED&quot;)
+    void approveNoDeadline() {
+<span class="fc" id="L78">        Booking b = booking(ComplianceStatus.PENDING, null);</span>
+<span class="fc" id="L79">        when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));</span>
+<span class="fc" id="L80">        when(bookingRepository.save(b)).thenReturn(b);</span>
+
+<span class="fc" id="L82">        assertEquals(ComplianceStatus.APPROVED, service.approve(1L).getComplianceStatus());</span>
+<span class="fc" id="L83">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-04: approve after the deadline auto-releases, refunds, and throws&quot;)
+    void approveExpiredDeadline() {
+<span class="fc" id="L88">        Booking b = booking(ComplianceStatus.PENDING, LocalDateTime.now().minusMinutes(1));</span>
+<span class="fc" id="L89">        when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));</span>
+
+<span class="pc" id="L91">        assertThrows(IllegalStateException.class, () -&gt; service.approve(1L));</span>
+
+<span class="fc" id="L93">        assertEquals(ComplianceStatus.AUTO_RELEASED, b.getComplianceStatus());</span>
+<span class="fc" id="L94">        assertEquals(&quot;CANCELLED&quot;, b.getStatus());</span>
+<span class="fc" id="L95">        assertEquals(250.0, b.getRefundAmount());</span>
+<span class="fc" id="L96">        assertNull(b.getComplianceReviewDeadline());</span>
+<span class="fc" id="L97">        verify(bookingRepository).save(b);</span>
+<span class="fc" id="L98">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-05: approve an unknown booking id throws IllegalArgumentException&quot;)
+    void approveNotFound() {
+<span class="fc" id="L103">        when(bookingRepository.findById(99L)).thenReturn(Optional.empty());</span>
+
+<span class="pc" id="L105">        assertThrows(IllegalArgumentException.class, () -&gt; service.approve(99L));</span>
+<span class="fc" id="L106">        verify(bookingRepository, never()).save(any());</span>
+<span class="fc" id="L107">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-06: approve a booking that is not PENDING throws IllegalStateException&quot;)
+    void approveNotPending() {
+<span class="fc" id="L112">        when(bookingRepository.findById(1L))</span>
+<span class="fc" id="L113">                .thenReturn(Optional.of(booking(ComplianceStatus.APPROVED, null)));</span>
+
+<span class="pc" id="L115">        assertThrows(IllegalStateException.class, () -&gt; service.approve(1L));</span>
+<span class="fc" id="L116">        verify(bookingRepository, never()).save(any());</span>
+<span class="fc" id="L117">    }</span>
+
+    // ---------- reject ----------
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-07: reject a pending booking sets REJECTED, cancels, and refunds amount paid&quot;)
+    void rejectPending() {
+<span class="fc" id="L124">        Booking b = booking(ComplianceStatus.PENDING, LocalDateTime.now().plusHours(2));</span>
+<span class="fc" id="L125">        when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));</span>
+<span class="fc" id="L126">        when(bookingRepository.save(b)).thenReturn(b);</span>
+
+<span class="fc" id="L128">        Booking result = service.reject(1L);</span>
+
+<span class="fc" id="L130">        assertEquals(ComplianceStatus.REJECTED, result.getComplianceStatus());</span>
+<span class="fc" id="L131">        assertEquals(&quot;CANCELLED&quot;, result.getStatus());</span>
+<span class="fc" id="L132">        assertEquals(250.0, result.getRefundAmount());</span>
+<span class="fc" id="L133">        assertNull(result.getComplianceReviewDeadline());</span>
+<span class="fc" id="L134">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-08: reject after the deadline auto-releases and throws&quot;)
+    void rejectExpired() {
+<span class="fc" id="L139">        Booking b = booking(ComplianceStatus.PENDING, LocalDateTime.now().minusSeconds(5));</span>
+<span class="fc" id="L140">        when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));</span>
+
+<span class="pc" id="L142">        assertThrows(IllegalStateException.class, () -&gt; service.reject(1L));</span>
+
+<span class="fc" id="L144">        assertEquals(ComplianceStatus.AUTO_RELEASED, b.getComplianceStatus());</span>
+<span class="fc" id="L145">        verify(bookingRepository).save(b);</span>
+<span class="fc" id="L146">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-09: reject an unknown booking id throws IllegalArgumentException&quot;)
+    void rejectNotFound() {
+<span class="fc" id="L151">        when(bookingRepository.findById(5L)).thenReturn(Optional.empty());</span>
+
+<span class="pc" id="L153">        assertThrows(IllegalArgumentException.class, () -&gt; service.reject(5L));</span>
+<span class="fc" id="L154">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-10: reject a booking that is not PENDING throws IllegalStateException&quot;)
+    void rejectNotPending() {
+<span class="fc" id="L159">        when(bookingRepository.findById(1L))</span>
+<span class="fc" id="L160">                .thenReturn(Optional.of(booking(ComplianceStatus.NOT_REQUIRED, null)));</span>
+
+<span class="pc" id="L162">        assertThrows(IllegalStateException.class, () -&gt; service.reject(1L));</span>
+<span class="fc" id="L163">    }</span>
+
+    // ---------- releaseExpiredReviews ----------
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-11: releaseExpiredReviews releases each expired booking and returns the count&quot;)
+    void releaseExpiredReleasesAll() {
+<span class="fc" id="L170">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="fc" id="L171">        Booking a = booking(ComplianceStatus.PENDING, now.minusHours(1));</span>
+<span class="fc" id="L172">        Booking b = booking(ComplianceStatus.PENDING, now.minusHours(2));</span>
+<span class="fc" id="L173">        when(bookingRepository.findByComplianceStatusAndComplianceReviewDeadlineLessThanEqual(</span>
+<span class="fc" id="L174">                ComplianceStatus.PENDING, now)).thenReturn(List.of(a, b));</span>
+
+<span class="fc" id="L176">        assertEquals(2, service.releaseExpiredReviews(now));</span>
+
+<span class="fc" id="L178">        assertEquals(ComplianceStatus.AUTO_RELEASED, a.getComplianceStatus());</span>
+<span class="fc" id="L179">        assertEquals(ComplianceStatus.AUTO_RELEASED, b.getComplianceStatus());</span>
+<span class="fc" id="L180">        verify(bookingRepository).save(a);</span>
+<span class="fc" id="L181">        verify(bookingRepository).save(b);</span>
+<span class="fc" id="L182">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-12: releaseExpiredReviews with nothing expired returns 0 and saves nothing&quot;)
+    void releaseExpiredNone() {
+<span class="fc" id="L187">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="fc" id="L188">        when(bookingRepository.findByComplianceStatusAndComplianceReviewDeadlineLessThanEqual(</span>
+<span class="fc" id="L189">                ComplianceStatus.PENDING, now)).thenReturn(Collections.emptyList());</span>
+
+<span class="fc" id="L191">        assertEquals(0, service.releaseExpiredReviews(now));</span>
+<span class="fc" id="L192">        verify(bookingRepository, never()).save(any());</span>
+<span class="fc" id="L193">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-15-TC-13: releaseExpiredReviews throws when the query contains a null booking&quot;)
+    void releaseExpiredNullElement() {
+<span class="fc" id="L198">        LocalDateTime now = LocalDateTime.now();</span>
+<span class="fc" id="L199">        when(bookingRepository.findByComplianceStatusAndComplianceReviewDeadlineLessThanEqual(</span>
+<span class="fc" id="L200">                ComplianceStatus.PENDING, now)).thenReturn(Arrays.asList((Booking) null));</span>
+
+<span class="pc" id="L202">        assertThrows(IllegalStateException.class, () -&gt; service.releaseExpiredReviews(now));</span>
+<span class="fc" id="L203">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

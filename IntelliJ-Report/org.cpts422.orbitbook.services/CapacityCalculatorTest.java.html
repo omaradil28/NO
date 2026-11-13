@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CapacityCalculatorTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">CapacityCalculatorTest.java</span></div><h1>CapacityCalculatorTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L20">class CapacityCalculatorTest {</span>
+
+    @Mock
+    private BookingRepository bookingRepository;
+
+    @Mock
+    private LaunchRepository launchRepository;
+
+    @InjectMocks
+    private CapacityCalculator capacityCalculator;
+
+    private Launch launch;
+
+    @BeforeEach
+    void setUp() {
+<span class="fc" id="L35">        launch = new Launch();</span>
+<span class="fc" id="L36">        launch.setId(10L);</span>
+<span class="fc" id="L37">        launch.setMaxMassKg(1000.0);</span>
+<span class="fc" id="L38">    }</span>
+
+    @Test
+    void testActiveBookingsAndMassUsedIgnoresCancelled() {
+<span class="fc" id="L42">        Booking active1 = new Booking();</span>
+<span class="fc" id="L43">        active1.setStatus(&quot;ACTIVE&quot;);</span>
+<span class="fc" id="L44">        active1.setMassKg(300.0);</span>
+
+<span class="fc" id="L46">        Booking cancelled = new Booking();</span>
+<span class="fc" id="L47">        cancelled.setStatus(StatusNames.BOOKING_CANCELLED);</span>
+<span class="fc" id="L48">        cancelled.setMassKg(500.0);</span>
+
+<span class="fc" id="L50">        Booking active2 = new Booking();</span>
+<span class="fc" id="L51">        active2.setStatus(&quot;CONFIRMED&quot;);</span>
+<span class="fc" id="L52">        active2.setMassKg(250.0);</span>
+
+<span class="fc" id="L54">        when(bookingRepository.findByLaunchId(10L)).thenReturn(List.of(active1, cancelled, active2));</span>
+
+<span class="fc" id="L56">        List&lt;Booking&gt; active = capacityCalculator.activeBookings(10L);</span>
+<span class="fc" id="L57">        double used = capacityCalculator.massUsedKg(10L);</span>
+
+<span class="fc" id="L59">        assertEquals(2, active.size());</span>
+<span class="fc" id="L60">        assertEquals(550.0, used, 0.001);</span>
+<span class="fc" id="L61">    }</span>
+
+    @Test
+    void testRemainingKgWithinAndOverCapacity() {
+<span class="fc" id="L65">        Booking b = new Booking();</span>
+<span class="fc" id="L66">        b.setStatus(&quot;ACTIVE&quot;);</span>
+<span class="fc" id="L67">        b.setMassKg(400.0);</span>
+
+<span class="fc" id="L69">        when(bookingRepository.findByLaunchId(10L)).thenReturn(List.of(b));</span>
+<span class="fc" id="L70">        assertEquals(600.0, capacityCalculator.remainingKg(launch), 0.001);</span>
+
+        // Over capacity should clamp to 0
+<span class="fc" id="L73">        b.setMassKg(1200.0);</span>
+<span class="fc" id="L74">        assertEquals(0.0, capacityCalculator.remainingKg(launch), 0.001);</span>
+<span class="fc" id="L75">    }</span>
+
+    @Test
+    void testSummarizeAll() {
+<span class="fc" id="L79">        Booking b = new Booking();</span>
+<span class="fc" id="L80">        b.setStatus(&quot;ACTIVE&quot;);</span>
+<span class="fc" id="L81">        b.setMassKg(200.0);</span>
+
+<span class="fc" id="L83">        when(launchRepository.findAll()).thenReturn(List.of(launch));</span>
+<span class="fc" id="L84">        when(bookingRepository.findByLaunchId(10L)).thenReturn(List.of(b));</span>
+
+<span class="fc" id="L86">        List&lt;LaunchSummary&gt; summaries = capacityCalculator.summarizeAll();</span>
+
+<span class="fc" id="L88">        assertEquals(1, summaries.size());</span>
+<span class="fc" id="L89">        assertSame(launch, summaries.get(0).getLaunch());</span>
+<span class="fc" id="L90">        assertEquals(200.0, summaries.get(0).getMassUsedKg(), 0.001);</span>
+<span class="fc" id="L91">        assertEquals(800.0, summaries.get(0).getRemainingKg(), 0.001);</span>
+<span class="fc" id="L92">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

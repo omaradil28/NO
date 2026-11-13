@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LaunchStatusServiceImplTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">LaunchStatusServiceImplTest.java</span></div><h1>LaunchStatusServiceImplTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L21">class LaunchStatusServiceImplTest {</span>
+
+    @Mock
+    private LaunchRepository launchRepository;
+
+    @Mock
+    private BookingRepository bookingRepository;
+
+    @Mock
+    private CapacityCalculator capacityCalculator;
+
+    @Mock
+    private RoleGuard roleGuard;
+
+    @InjectMocks
+    private LaunchStatusServiceImpl statusService;
+
+    private Launch launch;
+
+    @BeforeEach
+    void setUp() {
+<span class="fc" id="L42">        launch = new Launch();</span>
+<span class="fc" id="L43">        launch.setId(10L);</span>
+<span class="fc" id="L44">        launch.setDelayDays(5);</span>
+<span class="fc" id="L45">        launch.setStatus(&quot;SCHEDULED&quot;);</span>
+<span class="fc" id="L46">    }</span>
+
+    @Test
+    void testDelayLaunchSuccess() {
+<span class="fc" id="L50">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L51">        when(launchRepository.save(launch)).thenReturn(launch);</span>
+
+<span class="fc" id="L53">        Launch result = statusService.delayLaunch(1L, 10L, 14);</span>
+
+<span class="fc" id="L55">        assertEquals(19, result.getDelayDays());</span>
+<span class="fc" id="L56">        assertEquals(StatusNames.LAUNCH_DELAYED, result.getStatus());</span>
+<span class="fc" id="L57">        verify(roleGuard).requireManager(1L);</span>
+<span class="fc" id="L58">        verify(launchRepository).save(launch);</span>
+<span class="fc" id="L59">    }</span>
+
+    @Test
+    void testDelayLaunchNotFound() {
+<span class="fc" id="L63">        when(launchRepository.findById(99L)).thenReturn(Optional.empty());</span>
+
+<span class="fc" id="L65">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L66">                statusService.delayLaunch(1L, 99L, 10)</span>
+        );
+<span class="fc" id="L68">    }</span>
+
+    @Test
+    void testDelayLaunchAlreadyScrubbed() {
+<span class="fc" id="L72">        launch.setStatus(StatusNames.LAUNCH_SCRUBBED);</span>
+<span class="fc" id="L73">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+
+<span class="fc" id="L75">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L76">                statusService.delayLaunch(1L, 10L, 10)</span>
+        );
+<span class="fc" id="L78">    }</span>
+
+    @Test
+    void testDelayLaunchInvalidDaysOutOfBounds() {
+<span class="fc" id="L82">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+
+<span class="fc" id="L84">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L85">                statusService.delayLaunch(1L, 10L, 0)</span>
+        );
+<span class="fc" id="L87">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L88">                statusService.delayLaunch(1L, 10L, 366)</span>
+        );
+<span class="fc" id="L90">    }</span>
+
+    @Test
+    void testScrubLaunchSuccessRefundsActiveBookings() {
+<span class="fc" id="L94">        Booking b1 = new Booking();</span>
+<span class="fc" id="L95">        b1.setAmountPaid(500.0);</span>
+<span class="fc" id="L96">        Booking b2 = new Booking();</span>
+<span class="fc" id="L97">        b2.setAmountPaid(1200.0);</span>
+
+<span class="fc" id="L99">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+<span class="fc" id="L100">        when(capacityCalculator.activeBookings(10L)).thenReturn(List.of(b1, b2));</span>
+<span class="fc" id="L101">        when(launchRepository.save(launch)).thenReturn(launch);</span>
+
+<span class="fc" id="L103">        Launch result = statusService.scrubLaunch(1L, 10L);</span>
+
+<span class="fc" id="L105">        assertEquals(StatusNames.LAUNCH_SCRUBBED, result.getStatus());</span>
+<span class="fc" id="L106">        assertEquals(StatusNames.BOOKING_CANCELLED, b1.getStatus());</span>
+<span class="fc" id="L107">        assertEquals(500.0, b1.getRefundAmount());</span>
+<span class="fc" id="L108">        assertEquals(StatusNames.BOOKING_CANCELLED, b2.getStatus());</span>
+<span class="fc" id="L109">        assertEquals(1200.0, b2.getRefundAmount());</span>
+<span class="fc" id="L110">        verify(bookingRepository).save(b1);</span>
+<span class="fc" id="L111">        verify(bookingRepository).save(b2);</span>
+<span class="fc" id="L112">        verify(launchRepository).save(launch);</span>
+<span class="fc" id="L113">    }</span>
+
+    @Test
+    void testScrubLaunchAlreadyScrubbed() {
+<span class="fc" id="L117">        launch.setStatus(StatusNames.LAUNCH_SCRUBBED);</span>
+<span class="fc" id="L118">        when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));</span>
+
+<span class="fc" id="L120">        assertThrows(RuleViolationException.class, () -&gt;</span>
+<span class="nc" id="L121">                statusService.scrubLaunch(1L, 10L)</span>
+        );
+<span class="fc" id="L123">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfileServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">ProfileServiceImpl.java</span></div><h1>ProfileServiceImpl.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.User;
+import org.cpts422.orbitbook.repositories.UserRepository;
+import org.springframework.stereotype.Service;
+
+/**
+ * Business rules:
+ *  BR-14 email valid and unique
+ *  BR-15 password strength
+ *  BR-16 name length
+ *  BR-19 changing the password requires the current password;
+ *        changing the email cannot take another user's email
+ */
+@Service
+public class ProfileServiceImpl implements ProfileService {
+
+    private final UserRepository userRepository;
+    private final PasswordHasher passwordHasher;
+    private final CredentialValidator validator;
+
+    public ProfileServiceImpl(UserRepository userRepository,
+                              PasswordHasher passwordHasher,
+<span class="fc" id="L24">                              CredentialValidator validator) {</span>
+<span class="fc" id="L25">        this.userRepository = userRepository;</span>
+<span class="fc" id="L26">        this.passwordHasher = passwordHasher;</span>
+<span class="fc" id="L27">        this.validator = validator;</span>
+<span class="fc" id="L28">    }</span>
+
+    @Override
+    public User getProfile(Long userId) {
+<span class="fc" id="L32">        return userRepository.findById(userId)</span>
+<span class="fc" id="L33">                .orElseThrow(() -&gt; new AuthException(&quot;User not found.&quot;));</span>
+    }
+
+    @Override
+    public User updateProfile(Long userId, String name, String email) {
+<span class="fc" id="L38">        User user = getProfile(userId);</span>
+<span class="fc" id="L39">        String normalizedEmail = validator.normalizeEmail(email);</span>
+<span class="fc" id="L40">        validator.validateName(name);</span>
+<span class="fc" id="L41">        validator.validateEmail(normalizedEmail);</span>
+<span class="fc" id="L42">        rejectEmailOwnedByAnotherUser(user, normalizedEmail);</span>
+<span class="fc" id="L43">        user.setName(name.trim());</span>
+<span class="fc" id="L44">        user.setEmail(normalizedEmail);</span>
+<span class="fc" id="L45">        return userRepository.save(user);</span>
+    }
+
+    @Override
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+<span class="fc" id="L50">        User user = getProfile(userId);</span>
+<span class="fc" id="L51">        requireCorrectPassword(user, currentPassword);</span>
+<span class="fc" id="L52">        validator.validatePassword(newPassword);</span>
+<span class="fc" id="L53">        user.setPasswordHash(passwordHasher.hash(newPassword));</span>
+<span class="fc" id="L54">        userRepository.save(user);</span>
+<span class="fc" id="L55">    }</span>
+
+    private void rejectEmailOwnedByAnotherUser(User user, String normalizedEmail) {
+<span class="fc" id="L58">        userRepository.findByEmail(normalizedEmail)</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">                .filter(existing -&gt; !existing.getId().equals(user.getId()))</span>
+<span class="fc" id="L60">                .ifPresent(existing -&gt; {</span>
+<span class="fc" id="L61">                    throw new AuthException(&quot;That email is already used by another account.&quot;);</span>
+                });
+<span class="fc" id="L63">    }</span>
+
+    private void requireCorrectPassword(User user, String currentPassword) {
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (!passwordHasher.matches(currentPassword, user.getPasswordHash())) {</span>
+<span class="fc" id="L67">            throw new AuthException(&quot;Current password is incorrect.&quot;);</span>
+        }
+<span class="fc" id="L69">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

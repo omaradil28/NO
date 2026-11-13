@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthServiceImplTest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">AuthServiceImplTest.java</span></div><h1>AuthServiceImplTest.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.User;
+import org.cpts422.orbitbook.entities.UserRole;
+import org.cpts422.orbitbook.repositories.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** UC-01 Register Customer Account and UC-02 Log In. */
+@ExtendWith(MockitoExtension.class)
+<span class="fc" id="L30">class AuthServiceImplTest {</span>
+
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private PasswordHasher passwordHasher;
+    @Mock
+    private CredentialValidator validator;
+
+    @InjectMocks
+    private AuthServiceImpl service;
+
+    private User existing;
+
+    @BeforeEach
+    void setUp() {
+<span class="fc" id="L46">        existing = new User(&quot;Alex&quot;, &quot;alex@example.com&quot;, UserRole.CUSTOMER);</span>
+<span class="fc" id="L47">        existing.setId(1L);</span>
+<span class="fc" id="L48">        existing.setPasswordHash(&quot;salt:hash&quot;);</span>
+<span class="fc" id="L49">    }</span>
+
+    // ---------- UC-01 register ----------
+
+    @Test
+    @DisplayName(&quot;UC-01-TC-01: register creates a CUSTOMER with trimmed name, normalized email, hashed password&quot;)
+    void registerSuccess() {
+<span class="fc" id="L56">        when(validator.normalizeEmail(&quot; New@Example.com &quot;)).thenReturn(&quot;new@example.com&quot;);</span>
+<span class="fc" id="L57">        when(userRepository.findByEmail(&quot;new@example.com&quot;)).thenReturn(Optional.empty());</span>
+<span class="fc" id="L58">        when(passwordHasher.hash(&quot;pass1234&quot;)).thenReturn(&quot;salt:hash&quot;);</span>
+<span class="fc" id="L59">        when(userRepository.save(any(User.class))).thenAnswer(i -&gt; i.getArgument(0));</span>
+
+<span class="fc" id="L61">        User result = service.register(&quot;  Nova  &quot;, &quot; New@Example.com &quot;, &quot;pass1234&quot;);</span>
+
+<span class="fc" id="L63">        ArgumentCaptor&lt;User&gt; saved = ArgumentCaptor.forClass(User.class);</span>
+<span class="fc" id="L64">        verify(userRepository).save(saved.capture());</span>
+<span class="fc" id="L65">        assertSame(result, saved.getValue());</span>
+<span class="fc" id="L66">        assertEquals(&quot;Nova&quot;, result.getName());</span>
+<span class="fc" id="L67">        assertEquals(&quot;new@example.com&quot;, result.getEmail());</span>
+<span class="fc" id="L68">        assertEquals(UserRole.CUSTOMER, result.getRole());</span>
+<span class="fc" id="L69">        assertEquals(&quot;salt:hash&quot;, result.getPasswordHash());</span>
+<span class="fc" id="L70">        verify(validator).validateName(&quot;  Nova  &quot;);</span>
+<span class="fc" id="L71">        verify(validator).validateEmail(&quot;new@example.com&quot;);</span>
+<span class="fc" id="L72">        verify(validator).validatePassword(&quot;pass1234&quot;);</span>
+<span class="fc" id="L73">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-01-TC-02: register with an already-registered email throws and saves nothing&quot;)
+    void registerDuplicateEmail() {
+<span class="fc" id="L78">        when(validator.normalizeEmail(&quot;alex@example.com&quot;)).thenReturn(&quot;alex@example.com&quot;);</span>
+<span class="fc" id="L79">        when(userRepository.findByEmail(&quot;alex@example.com&quot;)).thenReturn(Optional.of(existing));</span>
+
+<span class="fc" id="L81">        AuthException e = assertThrows(AuthException.class,</span>
+<span class="nc" id="L82">                () -&gt; service.register(&quot;Alex&quot;, &quot;alex@example.com&quot;, &quot;pass1234&quot;));</span>
+
+<span class="fc" id="L84">        assertEquals(&quot;An account with that email already exists.&quot;, e.getMessage());</span>
+<span class="fc" id="L85">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L86">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-01-TC-03: register propagates an invalid-name error and saves nothing&quot;)
+    void registerInvalidName() {
+<span class="fc" id="L91">        when(validator.normalizeEmail(&quot;a@b.com&quot;)).thenReturn(&quot;a@b.com&quot;);</span>
+<span class="fc" id="L92">        doThrow(new AuthException(&quot;Name is required.&quot;)).when(validator).validateName(&quot;&quot;);</span>
+
+<span class="pc" id="L94">        assertThrows(AuthException.class, () -&gt; service.register(&quot;&quot;, &quot;a@b.com&quot;, &quot;pass1234&quot;));</span>
+<span class="fc" id="L95">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L96">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-01-TC-04: register propagates an invalid-email error and saves nothing&quot;)
+    void registerInvalidEmail() {
+<span class="fc" id="L101">        when(validator.normalizeEmail(&quot;bad&quot;)).thenReturn(&quot;bad&quot;);</span>
+<span class="fc" id="L102">        doThrow(new AuthException(&quot;Please enter a valid email address.&quot;)).when(validator).validateEmail(&quot;bad&quot;);</span>
+
+<span class="pc" id="L104">        assertThrows(AuthException.class, () -&gt; service.register(&quot;Alex&quot;, &quot;bad&quot;, &quot;pass1234&quot;));</span>
+<span class="fc" id="L105">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L106">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-01-TC-05: register propagates a weak-password error and saves nothing&quot;)
+    void registerWeakPassword() {
+<span class="fc" id="L111">        when(validator.normalizeEmail(&quot;a@b.com&quot;)).thenReturn(&quot;a@b.com&quot;);</span>
+<span class="fc" id="L112">        doThrow(new AuthException(&quot;Password must be at least 8 characters.&quot;)).when(validator).validatePassword(&quot;x&quot;);</span>
+
+<span class="pc" id="L114">        assertThrows(AuthException.class, () -&gt; service.register(&quot;Alex&quot;, &quot;a@b.com&quot;, &quot;x&quot;));</span>
+<span class="fc" id="L115">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L116">    }</span>
+
+    // ---------- UC-02 login ----------
+
+    @Test
+    @DisplayName(&quot;UC-02-TC-01: login with correct credentials returns the user&quot;)
+    void loginSuccess() {
+<span class="fc" id="L123">        when(validator.normalizeEmail(&quot;ALEX@example.com&quot;)).thenReturn(&quot;alex@example.com&quot;);</span>
+<span class="fc" id="L124">        when(userRepository.findByEmail(&quot;alex@example.com&quot;)).thenReturn(Optional.of(existing));</span>
+<span class="fc" id="L125">        when(passwordHasher.matches(&quot;pass1234&quot;, &quot;salt:hash&quot;)).thenReturn(true);</span>
+
+<span class="fc" id="L127">        assertSame(existing, service.login(&quot;ALEX@example.com&quot;, &quot;pass1234&quot;));</span>
+<span class="fc" id="L128">        verify(userRepository, never()).save(any());</span>
+<span class="fc" id="L129">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-02-TC-02: login with an unknown email throws the generic bad-credentials message&quot;)
+    void loginUnknownEmail() {
+<span class="fc" id="L134">        when(validator.normalizeEmail(&quot;ghost@example.com&quot;)).thenReturn(&quot;ghost@example.com&quot;);</span>
+<span class="fc" id="L135">        when(userRepository.findByEmail(&quot;ghost@example.com&quot;)).thenReturn(Optional.empty());</span>
+
+<span class="pc" id="L137">        AuthException e = assertThrows(AuthException.class, () -&gt; service.login(&quot;ghost@example.com&quot;, &quot;pass1234&quot;));</span>
+
+<span class="fc" id="L139">        assertEquals(&quot;Invalid email or password.&quot;, e.getMessage());</span>
+<span class="fc" id="L140">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-02-TC-03: login with a wrong password increments the counter without locking (BR-17)&quot;)
+    void loginWrongPasswordIncrements() {
+<span class="fc" id="L145">        existing.setFailedLoginAttempts(1);</span>
+<span class="fc" id="L146">        stubLoginLookup();</span>
+<span class="fc" id="L147">        when(passwordHasher.matches(&quot;wrong&quot;, &quot;salt:hash&quot;)).thenReturn(false);</span>
+
+<span class="pc" id="L149">        AuthException e = assertThrows(AuthException.class, () -&gt; service.login(&quot;alex@example.com&quot;, &quot;wrong&quot;));</span>
+
+<span class="fc" id="L151">        assertEquals(&quot;Invalid email or password.&quot;, e.getMessage());</span>
+<span class="fc" id="L152">        assertEquals(2, existing.getFailedLoginAttempts());</span>
+<span class="fc" id="L153">        assertFalse(existing.isAccountLocked());</span>
+<span class="fc" id="L154">        verify(userRepository).save(existing);</span>
+<span class="fc" id="L155">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-02-TC-04: the 4th consecutive failure does not lock the account&quot;)
+    void loginFourthFailureDoesNotLock() {
+<span class="fc" id="L160">        existing.setFailedLoginAttempts(AuthServiceImpl.MAX_FAILED_ATTEMPTS - 2);</span>
+<span class="fc" id="L161">        stubLoginLookup();</span>
+<span class="fc" id="L162">        when(passwordHasher.matches(&quot;wrong&quot;, &quot;salt:hash&quot;)).thenReturn(false);</span>
+
+<span class="pc" id="L164">        assertThrows(AuthException.class, () -&gt; service.login(&quot;alex@example.com&quot;, &quot;wrong&quot;));</span>
+
+<span class="fc" id="L166">        assertEquals(4, existing.getFailedLoginAttempts());</span>
+<span class="fc" id="L167">        assertFalse(existing.isAccountLocked());</span>
+<span class="fc" id="L168">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-02-TC-05: the 5th consecutive failure locks the account (BR-17)&quot;)
+    void loginFifthFailureLocks() {
+<span class="fc" id="L173">        existing.setFailedLoginAttempts(AuthServiceImpl.MAX_FAILED_ATTEMPTS - 1);</span>
+<span class="fc" id="L174">        stubLoginLookup();</span>
+<span class="fc" id="L175">        when(passwordHasher.matches(&quot;wrong&quot;, &quot;salt:hash&quot;)).thenReturn(false);</span>
+
+<span class="pc" id="L177">        assertThrows(AuthException.class, () -&gt; service.login(&quot;alex@example.com&quot;, &quot;wrong&quot;));</span>
+
+<span class="fc" id="L179">        assertEquals(5, existing.getFailedLoginAttempts());</span>
+<span class="fc" id="L180">        assertTrue(existing.isAccountLocked());</span>
+<span class="fc" id="L181">        verify(userRepository).save(existing);</span>
+<span class="fc" id="L182">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-02-TC-06: a locked account cannot log in even with the right password (BR-20)&quot;)
+    void loginLockedAccount() {
+<span class="fc" id="L187">        existing.setAccountLocked(true);</span>
+<span class="fc" id="L188">        stubLoginLookup();</span>
+
+<span class="pc" id="L190">        AuthException e = assertThrows(AuthException.class, () -&gt; service.login(&quot;alex@example.com&quot;, &quot;pass1234&quot;));</span>
+
+<span class="fc" id="L192">        assertEquals(&quot;This account is locked after too many failed attempts.&quot;, e.getMessage());</span>
+<span class="fc" id="L193">        verify(passwordHasher, never()).matches(any(), any());</span>
+<span class="fc" id="L194">    }</span>
+
+    @Test
+    @DisplayName(&quot;UC-02-TC-07: a successful login resets a non-zero failed-attempt counter&quot;)
+    void loginResetsCounter() {
+<span class="fc" id="L199">        existing.setFailedLoginAttempts(3);</span>
+<span class="fc" id="L200">        stubLoginLookup();</span>
+<span class="fc" id="L201">        when(passwordHasher.matches(&quot;pass1234&quot;, &quot;salt:hash&quot;)).thenReturn(true);</span>
+
+<span class="fc" id="L203">        service.login(&quot;alex@example.com&quot;, &quot;pass1234&quot;);</span>
+
+<span class="fc" id="L205">        assertEquals(0, existing.getFailedLoginAttempts());</span>
+<span class="fc" id="L206">        verify(userRepository).save(existing);</span>
+<span class="fc" id="L207">    }</span>
+
+    private void stubLoginLookup() {
+<span class="fc" id="L210">        when(validator.normalizeEmail(&quot;alex@example.com&quot;)).thenReturn(&quot;alex@example.com&quot;);</span>
+<span class="fc" id="L211">        when(userRepository.findByEmail(&quot;alex@example.com&quot;)).thenReturn(Optional.of(existing));</span>
+<span class="fc" id="L212">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

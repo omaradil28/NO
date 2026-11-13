@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ManifestServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">ManifestServiceImpl.java</span></div><h1>ManifestServiceImpl.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.Launch;
+import org.cpts422.orbitbook.repositories.BookingRepository;
+import org.cpts422.orbitbook.repositories.LaunchRepository;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Business rules:
+ *  BR-8  a launch cannot carry more mass than its limit
+ *  BR-13 bumping: the booking made last (lowest priority) is bumped; the
+ *        customer gets a full refund plus 10% compensation
+ *  BR-21 only a manifest manager can do any of this
+ *  BR-22 a booking can be confirmed only while awaiting review, on a launch
+ *        that is not scrubbed and is not over capacity
+ *  BR-23 a denied booking gets a full refund of everything paid
+ */
+@Service
+public class ManifestServiceImpl implements ManifestService {
+
+    static final double COMPENSATION_RATE = 0.10;
+
+    private final BookingRepository bookingRepository;
+    private final LaunchRepository launchRepository;
+    private final CapacityCalculator capacityCalculator;
+    private final RoleGuard roleGuard;
+
+    public ManifestServiceImpl(BookingRepository bookingRepository,
+                               LaunchRepository launchRepository,
+                               CapacityCalculator capacityCalculator,
+<span class="fc" id="L36">                               RoleGuard roleGuard) {</span>
+<span class="fc" id="L37">        this.bookingRepository = bookingRepository;</span>
+<span class="fc" id="L38">        this.launchRepository = launchRepository;</span>
+<span class="fc" id="L39">        this.capacityCalculator = capacityCalculator;</span>
+<span class="fc" id="L40">        this.roleGuard = roleGuard;</span>
+<span class="fc" id="L41">    }</span>
+
+    @Override
+    public List&lt;LaunchSummary&gt; listLaunches(Long actorId) {
+<span class="fc" id="L45">        roleGuard.requireManager(actorId);</span>
+<span class="fc" id="L46">        return capacityCalculator.summarizeAll();</span>
+    }
+
+    @Override
+    public List&lt;Booking&gt; findPendingBookings(Long actorId) {
+<span class="fc" id="L51">        roleGuard.requireManager(actorId);</span>
+<span class="fc" id="L52">        return bookingRepository.findByManifestStatus(StatusNames.REVIEW_AWAITING).stream()</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">                .filter(booking -&gt; !StatusNames.BOOKING_CANCELLED.equals(booking.getStatus()))</span>
+<span class="fc" id="L54">                .toList();</span>
+    }
+
+    @Override
+    public void confirmBooking(Long actorId, Long bookingId) {
+<span class="fc" id="L59">        roleGuard.requireManager(actorId);</span>
+<span class="fc" id="L60">        Booking booking = findAwaitingBooking(bookingId);</span>
+<span class="fc" id="L61">        requireLaunchNotScrubbed(booking.getLaunch());</span>
+<span class="fc" id="L62">        requireLaunchWithinCapacity(booking.getLaunch());</span>
+<span class="fc" id="L63">        booking.setManifestStatus(StatusNames.REVIEW_CONFIRMED);</span>
+<span class="fc" id="L64">        bookingRepository.save(booking);</span>
+<span class="fc" id="L65">    }</span>
+
+    @Override
+    public void denyBooking(Long actorId, Long bookingId) {
+<span class="fc" id="L69">        roleGuard.requireManager(actorId);</span>
+<span class="fc" id="L70">        Booking booking = findAwaitingBooking(bookingId);</span>
+<span class="fc" id="L71">        releaseWithRefund(booking, StatusNames.REVIEW_DENIED, booking.getAmountPaid());</span>
+<span class="fc" id="L72">    }</span>
+
+    @Override
+    public ManifestView getManifest(Long actorId, Long launchId) {
+<span class="fc" id="L76">        roleGuard.requireManager(actorId);</span>
+<span class="fc" id="L77">        Launch launch = findLaunch(launchId);</span>
+<span class="fc" id="L78">        return new ManifestView(launch,</span>
+<span class="fc" id="L79">                capacityCalculator.massUsedKg(launchId),</span>
+<span class="fc" id="L80">                capacityCalculator.remainingKg(launch),</span>
+<span class="fc" id="L81">                capacityCalculator.activeBookings(launchId));</span>
+    }
+
+    @Override
+    public Booking bumpLowestPriority(Long actorId, Long launchId) {
+<span class="fc" id="L86">        roleGuard.requireManager(actorId);</span>
+<span class="fc" id="L87">        findLaunch(launchId);</span>
+<span class="fc" id="L88">        Booking victim = lowestPriority(capacityCalculator.activeBookings(launchId));</span>
+<span class="fc" id="L89">        double refund = victim.getAmountPaid() * (1 + COMPENSATION_RATE);</span>
+<span class="fc" id="L90">        releaseWithRefund(victim, StatusNames.REVIEW_BUMPED, refund);</span>
+<span class="fc" id="L91">        return victim;</span>
+    }
+
+    private Booking lowestPriority(List&lt;Booking&gt; activeBookings) {
+<span class="fc" id="L95">        Comparator&lt;Booking&gt; latestFirst = Comparator</span>
+<span class="fc" id="L96">                .comparing(Booking::getBookingDate,</span>
+<span class="fc" id="L97">                        Comparator.nullsFirst(Comparator.&lt;LocalDate&gt;naturalOrder()))</span>
+<span class="fc" id="L98">                .thenComparing(Booking::getId);</span>
+<span class="fc" id="L99">        return activeBookings.stream()</span>
+<span class="fc" id="L100">                .max(latestFirst)</span>
+<span class="fc" id="L101">                .orElseThrow(() -&gt; new RuleViolationException(</span>
+                        &quot;There are no active bookings to bump on this launch.&quot;));
+    }
+
+    private void releaseWithRefund(Booking booking, String reviewStatus, double refund) {
+<span class="fc" id="L106">        booking.setManifestStatus(reviewStatus);</span>
+<span class="fc" id="L107">        booking.setStatus(StatusNames.BOOKING_CANCELLED);</span>
+<span class="fc" id="L108">        booking.setRefundAmount(refund);</span>
+<span class="fc" id="L109">        bookingRepository.save(booking);</span>
+<span class="fc" id="L110">    }</span>
+
+    private Booking findAwaitingBooking(Long bookingId) {
+<span class="fc" id="L113">        Booking booking = bookingRepository.findById(bookingId)</span>
+<span class="fc" id="L114">                .orElseThrow(() -&gt; new RuleViolationException(&quot;Booking not found.&quot;));</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (!StatusNames.REVIEW_AWAITING.equals(booking.getManifestStatus())) {</span>
+<span class="fc" id="L116">            throw new RuleViolationException(&quot;This booking has already been reviewed.&quot;);</span>
+        }
+<span class="fc" id="L118">        return booking;</span>
+    }
+
+    private Launch findLaunch(Long launchId) {
+<span class="fc" id="L122">        return launchRepository.findById(launchId)</span>
+<span class="fc" id="L123">                .orElseThrow(() -&gt; new RuleViolationException(&quot;Launch not found.&quot;));</span>
+    }
+
+    private void requireLaunchNotScrubbed(Launch launch) {
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (StatusNames.LAUNCH_SCRUBBED.equals(launch.getStatus())) {</span>
+<span class="fc" id="L128">            throw new RuleViolationException(&quot;This launch was scrubbed.&quot;);</span>
+        }
+<span class="fc" id="L130">    }</span>
+
+    private void requireLaunchWithinCapacity(Launch launch) {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (capacityCalculator.massUsedKg(launch.getId()) &gt; launch.getMaxMassKg()) {</span>
+<span class="fc" id="L134">            throw new RuleViolationException(&quot;This launch is over capacity. Bump a booking first.&quot;);</span>
+        }
+<span class="fc" id="L136">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

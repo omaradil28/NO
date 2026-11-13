@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ManifestView.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">org.cpts422.orbitbook.services in orbitbook Coverage Results</a> &gt; <a href="index.source.html" class="el_package">org.cpts422.orbitbook.services</a> &gt; <span class="el_source">ManifestView.java</span></div><h1>ManifestView.java</h1><pre class="source lang-java linenums">package org.cpts422.orbitbook.services;
+
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.entities.Launch;
+
+import java.util.Collection;
+import java.util.List;
+
+/** Everything the manifest page shows for one launch. */
+public class ManifestView {
+
+    private final Launch launch;
+    private final double massUsedKg;
+    private final double remainingKg;
+    private final List&lt;Booking&gt; activeBookings;
+
+    public ManifestView(Launch launch, double massUsedKg, double remainingKg,
+<span class="fc" id="L18">                        List&lt;Booking&gt; activeBookings) {</span>
+<span class="fc" id="L19">        this.launch = launch;</span>
+<span class="fc" id="L20">        this.massUsedKg = massUsedKg;</span>
+<span class="fc" id="L21">        this.remainingKg = remainingKg;</span>
+<span class="fc" id="L22">        this.activeBookings = activeBookings;</span>
+<span class="fc" id="L23">    }</span>
+
+    public Launch getLaunch() {
+<span class="fc" id="L26">        return launch;</span>
+    }
+
+    public double getMassUsedKg() {
+<span class="fc" id="L30">        return massUsedKg;</span>
+    }
+
+    public double getRemainingKg() {
+<span class="fc" id="L34">        return remainingKg;</span>
+    }
+
+    public List&lt;Booking&gt; getActiveBookings() {
+<span class="fc" id="L38">        return activeBookings;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
