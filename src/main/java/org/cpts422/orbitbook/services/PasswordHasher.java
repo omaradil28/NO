@@ -30,8 +30,12 @@ public class PasswordHasher {
             return false;
         }
         String[] parts = storedHash.split(":", 2);
-        byte[] salt = Base64.getDecoder().decode(parts[0]);
-        return MessageDigest.isEqual(digest(salt, rawPassword), Base64.getDecoder().decode(parts[1]));
+        try {
+            byte[] salt = Base64.getDecoder().decode(parts[0]);
+            return MessageDigest.isEqual(digest(salt, rawPassword), Base64.getDecoder().decode(parts[1]));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private byte[] digest(byte[] salt, String rawPassword) {
