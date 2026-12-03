@@ -143,4 +143,44 @@ class QuizSystemTest extends SystemTestBase {
             assertThat(page.getByText("You already used your quiz discount. It can be used once per account.")).isVisible();
         }
     }
+
+    @Nested
+    @DisplayName("Submission is refused")
+    class SubmissionIsRefused {
+
+        @Test
+        @DisplayName("UC-10-ST-06 submission with an unanswered event is refused and earns nothing (A2)")
+        void missingAnswerIsRefused() {
+            registerAndLogin();
+            openQuizFromNavigation();
+            // The page always sends all five answers, so one list is removed to leave an event unanswered.
+            page.getByLabel("Position of: First Moon landing", new Page.GetByLabelOptions().setExact(true))
+                    .evaluate("select => select.remove()");
+
+            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Submit answers")).click();
+
+            assertThat(page.getByText("Please give a position for every event.")).isVisible();
+            page.navigate(url("/quiz"));
+            assertThat(page.getByText("You already have an unused 5% discount.")).hasCount(0);
+        }
+    }
+
+    @Nested
+    @DisplayName("Discounts are combined")
+    class DiscountsAreCombined {
+
+        @Test
+        @DisplayName("UC-10-ST-07 loyalty and quiz discounts are applied one after another (BR-04, BR-05, BR-07)")
+        void loyaltyAndQuizDiscountsStack() {
+            registerAndLogin();
+            takePerfectQuiz();
+
+            // "Maxar" has three completed launches (loyalty) and the logged-in account holds the quiz discount.
+            requestQuote("Maxar", FALCON, "100", 1, "LEO");
+
+            // 1,000,000 less 15%, then less 5% of what is left, is 807,500 (before any Friday discount)
+            assertThat(page.getByText("Quote for Maxar: $" + money(afterDiscounts(1_000_000, true, true))))
+                    .isVisible();
+        }
+    }
 }
