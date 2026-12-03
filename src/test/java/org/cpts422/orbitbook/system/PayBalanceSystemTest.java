@@ -11,12 +11,12 @@ import org.junit.jupiter.api.Test;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * System tests for UC-07 Pay Booking Balance (BR-08, BR-09, BR-15).
+ * System tests for UC-007 Pay Booking Balance (BR-08, BR-09, BR-15).
  * BR-09 (paying after the due date cancels the booking) needs a date in the past, which a
- * browser test cannot set, so that rule is covered by BookingServiceImplTest (UC-07-TC-03).
+ * browser test cannot set, so that rule is covered by BookingServiceImplTest (UC-007-TC-003).
  */
 @Tag("system")
-@DisplayName("UC-07 Pay booking balance")
+@DisplayName("UC-007 Pay booking balance")
 class PayBalanceSystemTest extends SystemTestBase {
 
     @Nested
@@ -24,7 +24,7 @@ class PayBalanceSystemTest extends SystemTestBase {
     class BalanceIsPaid {
 
         @Test
-        @DisplayName("UC-07-ST-01 paying a pending booking marks it PAID and pays the full price")
+        @DisplayName("UC-007-ST-001 paying a pending booking marks it PAID and pays the full price")
         void payPendingBooking() {
             String customer = uniqueCustomer("Pay Balance");
             Locator row = bookAndFindRow(customer, FALCON);
@@ -38,7 +38,7 @@ class PayBalanceSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-07-ST-02 balance due today can still be paid on the due date (BR-08)")
+        @DisplayName("UC-007-ST-002 balance due today can still be paid on the due date (BR-08)")
         void payOnDueDate() {
             String customer = uniqueCustomer("Pay Due Today");
             Locator row = bookAndFindRow(customer, DELAYED);   // launch is inside 90 days, so due today
@@ -55,7 +55,7 @@ class PayBalanceSystemTest extends SystemTestBase {
     class PaymentIsRefused {
 
         @Test
-        @DisplayName("UC-07-ST-03 an already paid booking has no balance to pay (A1)")
+        @DisplayName("UC-007-ST-003 an already paid booking has no balance to pay (A1)")
         void alreadyPaidBooking() {
             String customer = uniqueCustomer("Pay Twice");
             Locator row = bookAndFindRow(customer, FALCON);
@@ -69,7 +69,7 @@ class PayBalanceSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-07-ST-04 balance cannot be paid while compliance review is pending (A2, BR-15)")
+        @DisplayName("UC-007-ST-004 balance cannot be paid while compliance review is pending (A2, BR-15)")
         void compliancePending() {
             String customer = uniqueCustomer("Pay Compliance");
             openBookings();

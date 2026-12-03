@@ -14,11 +14,11 @@ import java.util.regex.Pattern;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * System tests for UC-06 Create Payload Booking (BR-08, BR-12, BR-13, BR-15) and
- * UC-16 View and Filter Bookings.
+ * System tests for UC-006 Create Payload Booking (BR-08, BR-12, BR-13, BR-15) and
+ * UC-016 View and Filter Bookings.
  */
 @Tag("system")
-@DisplayName("UC-06 Create payload booking and UC-16 View and filter bookings")
+@DisplayName("UC-006 Create payload booking and UC-016 View and filter bookings")
 class BookingSystemTest extends SystemTestBase {
 
     private static final String PAST = "Falcon Rideshare 9";   // launched 120 days ago
@@ -28,11 +28,11 @@ class BookingSystemTest extends SystemTestBase {
     }
 
     @Nested
-    @DisplayName("UC-06 Booking is created")
+    @DisplayName("UC-006 Booking is created")
     class BookingIsCreated {
 
         @Test
-        @DisplayName("UC-06-ST-01 valid booking is pending with a 20% deposit and a balance due date (BR-08)")
+        @DisplayName("UC-006-ST-001 valid booking is pending with a 20% deposit and a balance due date (BR-08)")
         void validBooking() {
             String customer = uniqueCustomer("Valid Booking");
 
@@ -51,7 +51,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-06-ST-02 export-controlled payload starts a compliance review with a deadline (BR-15)")
+        @DisplayName("UC-006-ST-002 export-controlled payload starts a compliance review with a deadline (BR-15)")
         void exportControlledStartsComplianceReview() {
             String customer = uniqueCustomer("Export Controlled");
             openBookings();
@@ -66,7 +66,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-06-ST-03 hazardous payload starts a compliance review with a deadline (BR-15)")
+        @DisplayName("UC-006-ST-003 hazardous payload starts a compliance review with a deadline (BR-15)")
         void hazardousPayloadStartsComplianceReview() {
             String customer = uniqueCustomer("Hazardous");
             openBookings();
@@ -81,7 +81,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-06-ST-04 launch inside 90 days has its balance due today (BR-08)")
+        @DisplayName("UC-006-ST-004 launch inside 90 days has its balance due today (BR-08)")
         void balanceDueTodayWhenLaunchIsClose() {
             String customer = uniqueCustomer("Close Launch");
 
@@ -92,11 +92,11 @@ class BookingSystemTest extends SystemTestBase {
     }
 
     @Nested
-    @DisplayName("UC-06 Booking is refused")
+    @DisplayName("UC-006 Booking is refused")
     class BookingIsRefused {
 
         @Test
-        @DisplayName("UC-06-ST-05 scrubbed launch cannot be booked (A1, BR-13)")
+        @DisplayName("UC-006-ST-005 scrubbed launch cannot be booked (A1, BR-13)")
         void scrubbedLaunchRefused() {
             String customer = uniqueCustomer("Scrubbed Launch");
 
@@ -107,7 +107,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-06-ST-06 launch that already left cannot be booked (A1, BR-13)")
+        @DisplayName("UC-006-ST-006 launch that already left cannot be booked (A1, BR-13)")
         void pastLaunchRefused() {
             String customer = uniqueCustomer("Past Launch");
 
@@ -118,7 +118,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-06-ST-07 payload heavier than the launch can carry is declined (A2, BR-12)")
+        @DisplayName("UC-006-ST-007 payload heavier than the launch can carry is declined (A2, BR-12)")
         void overCapacityDeclined() {
             String customer = uniqueCustomer("Too Heavy");
 
@@ -130,7 +130,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-06-ST-08 booking with a size below 1U is refused and not saved (A3, BR-02)")
+        @DisplayName("UC-006-ST-008 booking with a size below 1U is refused and not saved (A3, BR-02)")
         void invalidSizeIsNotBooked() {
             String customer = uniqueCustomer("Bad Size");
             openBookings();
@@ -147,7 +147,7 @@ class BookingSystemTest extends SystemTestBase {
     }
 
     @Nested
-    @DisplayName("UC-16 Bookings are listed and filtered")
+    @DisplayName("UC-016 Bookings are listed and filtered")
     class BookingsAreFiltered {
 
         private void filterBy(String customer) {
@@ -156,7 +156,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-16-ST-01 filter shows only the named customer's bookings")
+        @DisplayName("UC-016-ST-001 filter shows only the named customer's bookings")
         void filterShowsOnlyThatCustomer() {
             String wanted = uniqueCustomer("Wanted");
             String other = uniqueCustomer("Other");
@@ -171,7 +171,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-16-ST-02 blank filter shows all bookings, including seeded ones (A1)")
+        @DisplayName("UC-016-ST-002 blank filter shows all bookings, including seeded ones (A1)")
         void blankFilterShowsEverything() {
             String customer = uniqueCustomer("Everyone");
             bookAndFindRow(customer, FALCON);
@@ -184,7 +184,7 @@ class BookingSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-16-ST-03 filter with no match shows no bookings (A2)")
+        @DisplayName("UC-016-ST-003 filter with no match shows no bookings (A2)")
         void filterWithNoMatchShowsNothing() {
             openBookings();
             filterBy("Nobody With This Name");

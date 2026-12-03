@@ -14,11 +14,11 @@ import java.util.regex.Pattern;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * System tests for UC-10 Take Apollo Timeline Quiz and the one-time 5% quiz discount (BR-05).
+ * System tests for UC-010 Take Apollo Timeline Quiz and the one-time 5% quiz discount (BR-05).
  * Every test registers its own new customer account, because the discount belongs to the account.
  */
 @Tag("system")
-@DisplayName("UC-10 Take Apollo timeline quiz")
+@DisplayName("UC-010 Take Apollo timeline quiz")
 class QuizSystemTest extends SystemTestBase {
 
     /** The real order of the events (test data from the specification): event -> position. */
@@ -56,7 +56,7 @@ class QuizSystemTest extends SystemTestBase {
     class QuizIsScored {
 
         @Test
-        @DisplayName("UC-10-ST-01 all five events in the right order is a perfect score (BR-05)")
+        @DisplayName("UC-010-ST-001 all five events in the right order is a perfect score (BR-05)")
         void perfectScore() {
             registerAndLogin();
 
@@ -67,7 +67,7 @@ class QuizSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-10-ST-02 a wrong order shows the score and earns no discount (BR-05)")
+        @DisplayName("UC-010-ST-002 a wrong order shows the score and earns no discount (BR-05)")
         void wrongOrderEarnsNoDiscount() {
             String account = registerAndLogin();
             openQuizFromNavigation();
@@ -90,7 +90,7 @@ class QuizSystemTest extends SystemTestBase {
     class QuizNeedsLogin {
 
         @Test
-        @DisplayName("UC-10-ST-03 visitor who is not logged in is sent to the login page (A1)")
+        @DisplayName("UC-010-ST-003 visitor who is not logged in is sent to the login page (A1)")
         void visitorIsRedirectedToLogin() {
             page.navigate(url("/quiz"));
 
@@ -107,7 +107,7 @@ class QuizSystemTest extends SystemTestBase {
     class DiscountIsUsedOnce {
 
         @Test
-        @DisplayName("UC-10-ST-04 a perfect score takes 5% off the next quote and the quiz page says so (BR-05)")
+        @DisplayName("UC-010-ST-004 a perfect score takes 5% off the next quote and the quiz page says so (BR-05)")
         void perfectScoreDiscountsQuote() {
             String account = registerAndLogin();
             takePerfectQuiz();
@@ -121,7 +121,7 @@ class QuizSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-10-ST-05 booking spends the discount: next quote is full price and the quiz cannot be retaken (BR-05)")
+        @DisplayName("UC-010-ST-005 booking spends the discount: next quote is full price and the quiz cannot be retaken (BR-05)")
         void bookingSpendsTheDiscount() {
             String account = registerAndLogin();
             takePerfectQuiz();
@@ -149,7 +149,7 @@ class QuizSystemTest extends SystemTestBase {
     class SubmissionIsRefused {
 
         @Test
-        @DisplayName("UC-10-ST-06 submission with an unanswered event is refused and earns nothing (A2)")
+        @DisplayName("UC-010-ST-006 submission with an unanswered event is refused and earns nothing (A2)")
         void missingAnswerIsRefused() {
             registerAndLogin();
             openQuizFromNavigation();
@@ -170,7 +170,7 @@ class QuizSystemTest extends SystemTestBase {
     class DiscountsAreCombined {
 
         @Test
-        @DisplayName("UC-10-ST-07 loyalty and quiz discounts are applied one after another (BR-04, BR-05, BR-07)")
+        @DisplayName("UC-010-ST-007 loyalty and quiz discounts are applied one after another (BR-04, BR-05, BR-07)")
         void loyaltyAndQuizDiscountsStack() {
             registerAndLogin();
             takePerfectQuiz();

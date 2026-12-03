@@ -13,12 +13,12 @@ import java.util.regex.Pattern;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * System tests for UC-09 Rebook After Launch Delay (BR-12, BR-13, BR-14).
+ * System tests for UC-009 Rebook After Launch Delay (BR-12, BR-13, BR-14).
  * Transporter 15 is the seeded launch that is delayed 21 days (more than the 14-day limit),
  * so bookings on it may be moved for free. Falcon Rideshare 12 is on schedule.
  */
 @Tag("system")
-@DisplayName("UC-09 Rebook after launch delay")
+@DisplayName("UC-009 Rebook after launch delay")
 class RebookSystemTest extends SystemTestBase {
 
     private void rebookTo(Locator row, String newLaunch) {
@@ -31,7 +31,7 @@ class RebookSystemTest extends SystemTestBase {
     class BookingIsMoved {
 
         @Test
-        @DisplayName("UC-09-ST-01 booking on a long-delayed launch moves to another launch at no charge (BR-14)")
+        @DisplayName("UC-009-ST-001 booking on a long-delayed launch moves to another launch at no charge (BR-14)")
         void rebookFreeAfterLongDelay() {
             String customer = uniqueCustomer("Rebook Free");
             Locator row = bookAndFindRow(customer, DELAYED);
@@ -52,7 +52,7 @@ class RebookSystemTest extends SystemTestBase {
     class RebookingIsRefused {
 
         @Test
-        @DisplayName("UC-09-ST-02 launch delayed 14 days or less gives no free rebooking (A1, BR-14)")
+        @DisplayName("UC-009-ST-002 launch delayed 14 days or less gives no free rebooking (A1, BR-14)")
         void refusedWhenLaunchIsNotDelayed() {
             String customer = uniqueCustomer("Rebook On Time");
             Locator row = bookAndFindRow(customer, FALCON);   // on schedule, delay 0
@@ -65,7 +65,7 @@ class RebookSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-09-ST-03 scrubbed replacement launch is refused (A2, BR-13)")
+        @DisplayName("UC-009-ST-003 scrubbed replacement launch is refused (A2, BR-13)")
         void refusedWhenReplacementIsScrubbed() {
             String customer = uniqueCustomer("Rebook Scrubbed");
             Locator row = bookAndFindRow(customer, DELAYED);
@@ -77,7 +77,7 @@ class RebookSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-09-ST-04 replacement launch without enough capacity is refused (A3, BR-12)")
+        @DisplayName("UC-009-ST-004 replacement launch without enough capacity is refused (A3, BR-12)")
         void refusedWhenReplacementHasNoCapacity() {
             String customer = uniqueCustomer("Rebook Heavy");
             book(customer, DELAYED, "200", 1, "LEO");   // Transporter 15 carries 800 kg

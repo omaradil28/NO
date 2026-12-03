@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Test;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * System tests for UC-05 Request Booking Quote (BR-01 to BR-07), driven through the Bookings page.
+ * System tests for UC-005 Request Booking Quote (BR-01 to BR-07), driven through the Bookings page.
  * Prices are written out before discounts (100 kg is 100 x 10,000); afterDiscounts() adds only
  * the discounts that apply today, because BR-06 gives 2% off on Fridays.
  */
 @Tag("system")
-@DisplayName("UC-05 Request booking quote")
+@DisplayName("UC-005 Request booking quote")
 class QuoteSystemTest extends SystemTestBase {
 
     private void assertQuoteShown(String customer, double expectedTotal) {
@@ -26,7 +26,7 @@ class QuoteSystemTest extends SystemTestBase {
     class QuoteIsShown {
 
         @Test
-        @DisplayName("UC-05-ST-01 100 kg, 1U, LEO costs 1,000,000 (BR-01, BR-02, BR-03)")
+        @DisplayName("UC-005-ST-001 100 kg, 1U, LEO costs 1,000,000 (BR-01, BR-02, BR-03)")
         void plainLeoQuote() {
             String customer = uniqueCustomer("Plain Quote");
 
@@ -36,7 +36,7 @@ class QuoteSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-05-ST-02 size surcharge and GTO multiplier are added (BR-02, BR-03)")
+        @DisplayName("UC-005-ST-002 size surcharge and GTO multiplier are added (BR-02, BR-03)")
         void sizeSurchargeAndGtoMultiplier() {
             String customer = uniqueCustomer("Gto Quote");
 
@@ -47,7 +47,7 @@ class QuoteSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-05-ST-03 mass is rounded up to whole kilograms (BR-01)")
+        @DisplayName("UC-005-ST-003 mass is rounded up to whole kilograms (BR-01)")
         void massIsRoundedUp() {
             String customer = uniqueCustomer("Rounded Quote");
 
@@ -58,7 +58,7 @@ class QuoteSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-05-ST-04 customer with 3 completed launches gets the 15% loyalty discount (BR-04)")
+        @DisplayName("UC-005-ST-004 customer with 3 completed launches gets the 15% loyalty discount (BR-04)")
         void loyaltyDiscountForMaxar() {
             // InitialSetup gives "Maxar" three completed bookings.
             requestQuote("Maxar", FALCON, "100", 1, "LEO");
@@ -67,7 +67,7 @@ class QuoteSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-05-ST-05 a quote does not create a booking")
+        @DisplayName("UC-005-ST-005 a quote does not create a booking")
         void quoteCreatesNoBooking() {
             String customer = uniqueCustomer("No Booking");
 
@@ -92,7 +92,7 @@ class QuoteSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-05-ST-06 zero mass is rejected (A1, BR-01)")
+        @DisplayName("UC-005-ST-006 zero mass is rejected (A1, BR-01)")
         void zeroMassRejected() {
             postQuote(uniqueCustomer("Zero Mass"), "0", "1", "LEO");
 
@@ -100,7 +100,7 @@ class QuoteSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-05-ST-07 size below 1U is rejected (A1, BR-02)")
+        @DisplayName("UC-005-ST-007 size below 1U is rejected (A1, BR-02)")
         void sizeBelowOneUnitRejected() {
             postQuote(uniqueCustomer("Zero Size"), "10", "0", "LEO");
 
@@ -108,7 +108,7 @@ class QuoteSystemTest extends SystemTestBase {
         }
 
         @Test
-        @DisplayName("UC-05-ST-08 unknown orbit is rejected and named (A2, BR-03)")
+        @DisplayName("UC-005-ST-008 unknown orbit is rejected and named (A2, BR-03)")
         void unknownOrbitRejected() {
             postQuote(uniqueCustomer("Bad Orbit"), "10", "1", "MARS");
 
