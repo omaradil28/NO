@@ -38,7 +38,9 @@ class CancellationServiceImplTest {
     @Test
     @DisplayName("UC-08-TC-02 Cancelling after the launch date is rejected")
     void feeRateRejectsNegativeDays() {
-        assertThrows(IllegalArgumentException.class, () -> cancellationService.getCancellationFeeRate(-1));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> cancellationService.getCancellationFeeRate(-1));
+        assertEquals("Cannot cancel a booking after the launch date", e.getMessage());
     }
 
     // ---------- calculateRefund (BR-11, BR-14) ----------
@@ -89,7 +91,9 @@ class CancellationServiceImplTest {
     @Test
     @DisplayName("UC-08-TC-09 Invalid days before launch is rejected when no long delay applies")
     void refundRejectsNegativeDays() {
-        assertThrows(IllegalArgumentException.class, () -> cancellationService.calculateRefund(100_000, 100_000, -3, 0));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> cancellationService.calculateRefund(100_000, 100_000, -3, 0));
+        assertEquals("Cannot cancel a booking after the launch date", e.getMessage());
     }
 
     @Test

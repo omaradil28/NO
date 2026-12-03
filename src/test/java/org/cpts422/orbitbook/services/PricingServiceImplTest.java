@@ -37,13 +37,17 @@ class PricingServiceImplTest {
     @Test
     @DisplayName("UC-05-TC-03 Base price rejects zero mass")
     void basePriceRejectsZeroMass() {
-        assertThrows(IllegalArgumentException.class, () -> pricingService.calculateBasePrice(0));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> pricingService.calculateBasePrice(0));
+        assertEquals("Payload mass must be greater than 0 kg", e.getMessage());
     }
 
     @Test
     @DisplayName("UC-05-TC-04 Base price rejects negative mass")
     void basePriceRejectsNegativeMass() {
-        assertThrows(IllegalArgumentException.class, () -> pricingService.calculateBasePrice(-5));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> pricingService.calculateBasePrice(-5));
+        assertEquals("Payload mass must be greater than 0 kg", e.getMessage());
     }
 
     // ---------- calculateSizeSurcharge (BR-02) ----------
@@ -63,7 +67,9 @@ class PricingServiceImplTest {
     @Test
     @DisplayName("UC-05-TC-07 Size below 1U is rejected")
     void surchargeRejectsSizeBelowOne() {
-        assertThrows(IllegalArgumentException.class, () -> pricingService.calculateSizeSurcharge(1_000_000, 0));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> pricingService.calculateSizeSurcharge(1_000_000, 0));
+        assertEquals("Payload size must be at least 1U", e.getMessage());
     }
 
     // ---------- getOrbitMultiplier (BR-03) ----------
@@ -83,13 +89,17 @@ class PricingServiceImplTest {
     @Test
     @DisplayName("UC-05-TC-10 Unknown orbit is rejected")
     void unknownOrbitRejected() {
-        assertThrows(IllegalArgumentException.class, () -> pricingService.getOrbitMultiplier("MARS"));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> pricingService.getOrbitMultiplier("MARS"));
+        assertEquals("Unknown orbit: MARS", e.getMessage());
     }
 
     @Test
     @DisplayName("UC-05-TC-11 Null orbit is rejected")
     void nullOrbitRejected() {
-        assertThrows(IllegalArgumentException.class, () -> pricingService.getOrbitMultiplier(null));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> pricingService.getOrbitMultiplier(null));
+        assertEquals("Target orbit is required", e.getMessage());
     }
 
     // ---------- applyDiscounts (BR-04, BR-05, BR-06, BR-07) ----------
@@ -158,7 +168,8 @@ class PricingServiceImplTest {
     @Test
     @DisplayName("UC-05-TC-21 Total price propagates an invalid mass")
     void totalPriceRejectsInvalidMass() {
-        assertThrows(IllegalArgumentException.class,
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> pricingService.calculateTotalPrice(0, 1, "LEO", 0, false, MONDAY));
+        assertEquals("Payload mass must be greater than 0 kg", e.getMessage());
     }
 }
