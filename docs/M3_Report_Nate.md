@@ -5,8 +5,8 @@
 | Review | Comment | What we changed | Where |
 |---|---|---|---|
 | Milestone 2 | "Broad AssertThrows. Please fix this" | Every error test now checks the exact exception type and its message | `PricingServiceImplTest`, `CancellationServiceImplTest`, `BookingServiceImplTest`, `BookingServiceCancelRebookTest`, `QuizServiceImplTest` |
-| Milestone 2 | Test case format: "Did you even read the instructions?" | Rebuilt the test case tables so each row also names its business rule and JUnit method | `docs/M3_TestCases_Nate.md` |
-| Milestone 2 | Test case traceability (marked down, no comment) | Added the business rule and JUnit method to every row, and a matrix from use case to unit and system tests | `docs/M3_TestCases_Nate.md`, traceability matrix |
+| Milestone 2 | Test case format: "Did you even read the instructions?" | Test cases now follow the handout's sample: `UC-001-TC-001` IDs, a header table for each use case and the sample's seven columns | `docs/M3_TestCases_Nate.md`, test method display names |
+| Milestone 2 | Test case traceability (marked down, no comment) | Added a matrix from use case to unit and system tests, and a table with the business rule and JUnit method for every test case ID | `docs/M3_TestCases_Nate.md`, traceability tables |
 | Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results. These tables belong inside the final report itself, not only in the repository | `docs/M3_TestCases_Nate.md`, to be placed in the final report |
 
 ## Mutation testing: pricing, cancellation, booking and quiz services
@@ -32,7 +32,7 @@ PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this br
 
 ## System testing
 
-**What I tested.** The customer flows: request a quote (UC-05), create a booking (UC-06), pay the balance (UC-07), cancel (UC-08), rebook after a delay (UC-09), the timeline quiz (UC-10), and viewing and filtering bookings (UC-16).
+**What I tested.** The customer flows: request a quote (UC-005), create a booking (UC-006), pay the balance (UC-007), cancel (UC-008), rebook after a delay (UC-009), the timeline quiz (UC-010), and viewing and filtering bookings (UC-016).
 
 **How.** Playwright for Java drives a real Chromium browser against the whole application. `@SpringBootTest` starts the app on a random port with the in-memory H2 database and the normal startup data. There is one test class per use case, nested classes per flow, a `@DisplayName` with the test ID on every test, and `@Tag("system")` on the classes so they can be run or skipped separately.
 
@@ -44,15 +44,15 @@ PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this br
 
 | Use case | System tests |
 |---|---|
-| UC-05 Request booking quote | 8 |
-| UC-06 Create payload booking | 8 |
-| UC-07 Pay booking balance | 4 |
-| UC-08 Cancel booking | 6 |
-| UC-09 Rebook after launch delay | 4 |
-| UC-10 Take Apollo timeline quiz | 7 |
-| UC-16 View and filter bookings | 3 |
+| UC-005 Request booking quote | 8 |
+| UC-006 Create payload booking | 8 |
+| UC-007 Pay booking balance | 4 |
+| UC-008 Cancel booking | 6 |
+| UC-009 Rebook after launch delay | 4 |
+| UC-010 Take Apollo timeline quiz | 7 |
+| UC-016 View and filter bookings | 3 |
 
-**Thread coverage.** 40 of 41 threads (98%) have a passing Playwright test. Counted by use case flow, 23 of 24 flows (96%) are covered. The one missing is UC-07 A3, paying after the due date.
+**Thread coverage.** 40 of 41 threads (98%) have a passing Playwright test. Counted by use case flow, 23 of 24 flows (96%) are covered. The one missing is UC-007 A3, paying after the due date.
 
 **Business rule coverage.** 9 of the 10 Milestone 0.2 rules (90%) have a passing system test; the missing one is the Friday discount. In the specification's numbering, 13 of the 15 booking rules are covered: BR-01 to BR-05, BR-07, BR-08 and BR-10 to BR-15.
 
@@ -67,93 +67,93 @@ A path is a flow of the use case in the specification. Every thread assumes the 
 
 | Thread | Path | Preconditions | Inputs | Expected output |
 |---|---|---|---|---|
-| UC-05-ST-01 | Main | Seeded launches | New customer, 100 kg, 1U, LEO; Get quote | Quote of $1,000,000.00 |
-| UC-05-ST-02 | Main | Seeded launches | 100 kg, 2U, GTO; Get quote | Quote of $1,725,000.00 |
-| UC-05-ST-03 | Main | Seeded launches | 100.2 kg, 1U, LEO; Get quote | Billed as 101 kg: $1,010,000.00 |
-| UC-05-ST-04 | Main | Maxar has 3 completed launches | Customer Maxar, 100 kg, 1U, LEO | Quote of $850,000.00 |
-| UC-05-ST-05 | Main | Customer has no bookings | 10 kg, 1U, LEO; Get quote | Quote of $100,000.00 and no booking is created |
-| UC-05-ST-06 | A1 | Form posted directly (browser blocks 0) | 0 kg, 1U, LEO | "Payload mass must be greater than 0 kg" |
-| UC-05-ST-07 | A1 | Form posted directly (browser blocks 0) | 10 kg, 0U, LEO | "Payload size must be at least 1U" |
-| UC-05-ST-08 | A2 | Form posted directly (not in the list) | 10 kg, 1U, orbit MARS | "Unknown orbit: MARS" |
-| UC-06-ST-01 | Main | Falcon Rideshare 12 launches in 200 days | 10 kg, 1U, LEO; Book | Booking created; total 100,000.00, paid 20,000.00, due in 110 days, PENDING |
-| UC-06-ST-02 | Main, step 5 | Seeded launches | 1 kg on Falcon 12, export-controlled ticked | Compliance PENDING with a deadline |
-| UC-06-ST-03 | Main, step 5 | Seeded launches | 1 kg on Falcon 12, hazardous ticked | Compliance PENDING with a deadline |
-| UC-06-ST-04 | Main | Transporter 15 launches in 45 days | 1 kg on Transporter 15; Book | Balance due today |
-| UC-06-ST-05 | A1 | Vega C Flight 4 is scrubbed | 1 kg on Vega C Flight 4; Book | "This launch has been scrubbed"; no booking |
-| UC-06-ST-06 | A1 | Falcon Rideshare 9 already launched | 1 kg on Falcon Rideshare 9; Book | "This launch is no longer taking bookings"; no booking |
-| UC-06-ST-07 | A2 | Falcon 12 carries at most 500 kg | 501 kg on Falcon 12; Book | "Booking declined: only ... kg of capacity left"; no booking |
-| UC-06-ST-08 | A3 | Browser size limit removed | 1 kg, 0U on Falcon 12; Book | "Payload size must be at least 1U"; no booking |
-| UC-07-ST-01 | Main | Pending booking on Falcon 12 | Pay balance | "Balance paid."; PAID; paid equals total |
-| UC-07-ST-02 | Main | Pending booking due today (Transporter 15) | Pay balance | "Balance paid."; PAID |
-| UC-07-ST-03 | A1 | Booking already paid | Pay balance again | "Only pending bookings have a balance to pay"; stays PAID |
-| UC-07-ST-04 | A2 | Export-controlled booking in review | Pay balance | "Compliance review must be approved before the balance can be paid"; stays PENDING |
-| UC-07-ST-05 | A3 | Pending booking past its due date | Pay balance | Booking cancelled, deposit kept, error shown |
-| UC-08-ST-01 | Main | Pending booking, deposit paid | Cancel | "Booking cancelled."; refund 0.00 |
-| UC-08-ST-02 | Main | 10,000.00 booking paid, 200 days out | Cancel | Refund 8,000.00 (deposit kept) |
-| UC-08-ST-03 | Main | 10,000.00 booking paid, 100 days out | Cancel | Refund 7,000.00 (30% fee) |
-| UC-08-ST-04 | Main, step 3 | Booking on a launch delayed 21 days | Cancel | Everything paid (2,000.00) refunded |
-| UC-08-ST-05 | Main, step 5 | Booking in compliance review | Cancel | Booking and review CANCELLED; deadline cleared |
-| UC-08-ST-06 | A1 | Booking already cancelled | Cancel again | "This booking can no longer be cancelled" |
-| UC-09-ST-01 | Main | Booking on Transporter 15 (delayed 21 days) | Rebook to Electron Mission 7 | Moved; total and paid unchanged |
-| UC-09-ST-02 | A1 | Booking on an on-time launch | Rebook to Electron Mission 7 | Refused: delay must be more than 14 days |
-| UC-09-ST-03 | A2 | Booking on Transporter 15 | Rebook to Vega C Flight 4 | "This launch has been scrubbed"; booking stays |
-| UC-09-ST-04 | A3 | 200 kg booking on Transporter 15 | Rebook to Electron (150 kg limit) | Declined for capacity; booking stays |
-| UC-10-ST-01 | Main | New account, logged in | All five events in the right order | Perfect score; 5% earned |
-| UC-10-ST-02 | Main | New account, logged in | All answers left at position 1 | 1 of 5; no discount on the next quote |
-| UC-10-ST-03 | A1 | Not logged in | Open /quiz | Sent to the login page |
-| UC-10-ST-04 | Main | Perfect score, discount unused | Quote 100 kg, 1U, LEO | Quote of $950,000.00 |
-| UC-10-ST-05 | A3 | Discount spent on a 10 kg booking | Quote again, then retake the quiz | Booking 95,000.00; next quote $100,000.00; retake refused |
-| UC-10-ST-06 | A2 | Logged in | Submit with one event unanswered | "Please give a position for every event."; no discount |
-| UC-10-ST-07 | Main, then UC-05 | Perfect score; Maxar has 3 launches | Quote for Maxar, 100 kg, 1U, LEO | Quote of $807,500.00 |
-| UC-16-ST-01 | Main | Two customers have bookings | Filter by the first name | Only that customer's booking |
-| UC-16-ST-02 | A1 | Bookings exist | Blank filter | All bookings, including seeded ones |
-| UC-16-ST-03 | A2 | Bookings exist | Filter by an unknown name | Empty list |
+| UC-005-ST-001 | Main | Seeded launches | New customer, 100 kg, 1U, LEO; Get quote | Quote of $1,000,000.00 |
+| UC-005-ST-002 | Main | Seeded launches | 100 kg, 2U, GTO; Get quote | Quote of $1,725,000.00 |
+| UC-005-ST-003 | Main | Seeded launches | 100.2 kg, 1U, LEO; Get quote | Billed as 101 kg: $1,010,000.00 |
+| UC-005-ST-004 | Main | Maxar has 3 completed launches | Customer Maxar, 100 kg, 1U, LEO | Quote of $850,000.00 |
+| UC-005-ST-005 | Main | Customer has no bookings | 10 kg, 1U, LEO; Get quote | Quote of $100,000.00 and no booking is created |
+| UC-005-ST-006 | A1 | Form posted directly (browser blocks 0) | 0 kg, 1U, LEO | "Payload mass must be greater than 0 kg" |
+| UC-005-ST-007 | A1 | Form posted directly (browser blocks 0) | 10 kg, 0U, LEO | "Payload size must be at least 1U" |
+| UC-005-ST-008 | A2 | Form posted directly (not in the list) | 10 kg, 1U, orbit MARS | "Unknown orbit: MARS" |
+| UC-006-ST-001 | Main | Falcon Rideshare 12 launches in 200 days | 10 kg, 1U, LEO; Book | Booking created; total 100,000.00, paid 20,000.00, due in 110 days, PENDING |
+| UC-006-ST-002 | Main, step 5 | Seeded launches | 1 kg on Falcon 12, export-controlled ticked | Compliance PENDING with a deadline |
+| UC-006-ST-003 | Main, step 5 | Seeded launches | 1 kg on Falcon 12, hazardous ticked | Compliance PENDING with a deadline |
+| UC-006-ST-004 | Main | Transporter 15 launches in 45 days | 1 kg on Transporter 15; Book | Balance due today |
+| UC-006-ST-005 | A1 | Vega C Flight 4 is scrubbed | 1 kg on Vega C Flight 4; Book | "This launch has been scrubbed"; no booking |
+| UC-006-ST-006 | A1 | Falcon Rideshare 9 already launched | 1 kg on Falcon Rideshare 9; Book | "This launch is no longer taking bookings"; no booking |
+| UC-006-ST-007 | A2 | Falcon 12 carries at most 500 kg | 501 kg on Falcon 12; Book | "Booking declined: only ... kg of capacity left"; no booking |
+| UC-006-ST-008 | A3 | Browser size limit removed | 1 kg, 0U on Falcon 12; Book | "Payload size must be at least 1U"; no booking |
+| UC-007-ST-001 | Main | Pending booking on Falcon 12 | Pay balance | "Balance paid."; PAID; paid equals total |
+| UC-007-ST-002 | Main | Pending booking due today (Transporter 15) | Pay balance | "Balance paid."; PAID |
+| UC-007-ST-003 | A1 | Booking already paid | Pay balance again | "Only pending bookings have a balance to pay"; stays PAID |
+| UC-007-ST-004 | A2 | Export-controlled booking in review | Pay balance | "Compliance review must be approved before the balance can be paid"; stays PENDING |
+| UC-007-ST-005 | A3 | Pending booking past its due date | Pay balance | Booking cancelled, deposit kept, error shown |
+| UC-008-ST-001 | Main | Pending booking, deposit paid | Cancel | "Booking cancelled."; refund 0.00 |
+| UC-008-ST-002 | Main | 10,000.00 booking paid, 200 days out | Cancel | Refund 8,000.00 (deposit kept) |
+| UC-008-ST-003 | Main | 10,000.00 booking paid, 100 days out | Cancel | Refund 7,000.00 (30% fee) |
+| UC-008-ST-004 | Main, step 3 | Booking on a launch delayed 21 days | Cancel | Everything paid (2,000.00) refunded |
+| UC-008-ST-005 | Main, step 5 | Booking in compliance review | Cancel | Booking and review CANCELLED; deadline cleared |
+| UC-008-ST-006 | A1 | Booking already cancelled | Cancel again | "This booking can no longer be cancelled" |
+| UC-009-ST-001 | Main | Booking on Transporter 15 (delayed 21 days) | Rebook to Electron Mission 7 | Moved; total and paid unchanged |
+| UC-009-ST-002 | A1 | Booking on an on-time launch | Rebook to Electron Mission 7 | Refused: delay must be more than 14 days |
+| UC-009-ST-003 | A2 | Booking on Transporter 15 | Rebook to Vega C Flight 4 | "This launch has been scrubbed"; booking stays |
+| UC-009-ST-004 | A3 | 200 kg booking on Transporter 15 | Rebook to Electron (150 kg limit) | Declined for capacity; booking stays |
+| UC-010-ST-001 | Main | New account, logged in | All five events in the right order | Perfect score; 5% earned |
+| UC-010-ST-002 | Main | New account, logged in | All answers left at position 1 | 1 of 5; no discount on the next quote |
+| UC-010-ST-003 | A1 | Not logged in | Open /quiz | Sent to the login page |
+| UC-010-ST-004 | Main | Perfect score, discount unused | Quote 100 kg, 1U, LEO | Quote of $950,000.00 |
+| UC-010-ST-005 | A3 | Discount spent on a 10 kg booking | Quote again, then retake the quiz | Booking 95,000.00; next quote $100,000.00; retake refused |
+| UC-010-ST-006 | A2 | Logged in | Submit with one event unanswered | "Please give a position for every event."; no discount |
+| UC-010-ST-007 | Main, then UC-005 | Perfect score; Maxar has 3 launches | Quote for Maxar, 100 kg, 1U, LEO | Quote of $807,500.00 |
+| UC-016-ST-001 | Main | Two customers have bookings | Filter by the first name | Only that customer's booking |
+| UC-016-ST-002 | A1 | Bookings exist | Blank filter | All bookings, including seeded ones |
+| UC-016-ST-003 | A2 | Bookings exist | Filter by an unknown name | Empty list |
 
 ### Traceability
 
 | Business rule | Use case | Thread | Playwright test | Result |
 |---|---|---|---|---|
-| BR-01, BR-02, BR-03 | UC-05 | UC-05-ST-01 | `QuoteSystemTest.plainLeoQuote` | Pass |
-| BR-02, BR-03 | UC-05 | UC-05-ST-02 | `QuoteSystemTest.sizeSurchargeAndGtoMultiplier` | Pass |
-| BR-01 | UC-05 | UC-05-ST-03 | `QuoteSystemTest.massIsRoundedUp` | Pass |
-| BR-04 | UC-05 | UC-05-ST-04 | `QuoteSystemTest.loyaltyDiscountForMaxar` | Pass |
-| None | UC-05 | UC-05-ST-05 | `QuoteSystemTest.quoteCreatesNoBooking` | Pass |
-| BR-01 | UC-05 | UC-05-ST-06 | `QuoteSystemTest.zeroMassRejected` | Pass |
-| BR-02 | UC-05 | UC-05-ST-07 | `QuoteSystemTest.sizeBelowOneUnitRejected` | Pass |
-| BR-03 | UC-05 | UC-05-ST-08 | `QuoteSystemTest.unknownOrbitRejected` | Pass |
-| BR-08 | UC-06 | UC-06-ST-01 | `BookingSystemTest.validBooking` | Pass |
-| BR-15 | UC-06 | UC-06-ST-02 | `BookingSystemTest.exportControlledStartsComplianceReview` | Pass |
-| BR-15 | UC-06 | UC-06-ST-03 | `BookingSystemTest.hazardousPayloadStartsComplianceReview` | Pass |
-| BR-08 | UC-06 | UC-06-ST-04 | `BookingSystemTest.balanceDueTodayWhenLaunchIsClose` | Pass |
-| BR-13 | UC-06 | UC-06-ST-05 | `BookingSystemTest.scrubbedLaunchRefused` | Pass |
-| BR-13 | UC-06 | UC-06-ST-06 | `BookingSystemTest.pastLaunchRefused` | Pass |
-| BR-12 | UC-06 | UC-06-ST-07 | `BookingSystemTest.overCapacityDeclined` | Pass |
-| BR-02 | UC-06 | UC-06-ST-08 | `BookingSystemTest.invalidSizeIsNotBooked` | Pass |
-| None | UC-07 | UC-07-ST-01 | `PayBalanceSystemTest.payPendingBooking` | Pass |
-| BR-08 | UC-07 | UC-07-ST-02 | `PayBalanceSystemTest.payOnDueDate` | Pass |
-| None | UC-07 | UC-07-ST-03 | `PayBalanceSystemTest.alreadyPaidBooking` | Pass |
-| BR-15 | UC-07 | UC-07-ST-04 | `PayBalanceSystemTest.compliancePending` | Pass |
-| BR-09 | UC-07 | UC-07-ST-05 | Not automated: a browser cannot move the date (unit test UC-07-TC-03) | Not run |
-| BR-11 | UC-08 | UC-08-ST-01 | `CancelBookingSystemTest.depositOnlyRefundsNothing` | Pass |
-| BR-10, BR-11 | UC-08 | UC-08-ST-02 | `CancelBookingSystemTest.paidInFullFarOut` | Pass |
-| BR-10 | UC-08 | UC-08-ST-03 | `CancelBookingSystemTest.paidInFullMidRange` | Pass |
-| BR-14 | UC-08 | UC-08-ST-04 | `CancelBookingSystemTest.longDelayRefundsEverythingPaid` | Pass |
-| None | UC-08 | UC-08-ST-05 | `CancelBookingSystemTest.cancelEndsPendingComplianceReview` | Pass |
-| None | UC-08 | UC-08-ST-06 | `CancelBookingSystemTest.cannotCancelTwice` | Pass |
-| BR-14 | UC-09 | UC-09-ST-01 | `RebookSystemTest.rebookFreeAfterLongDelay` | Pass |
-| BR-14 | UC-09 | UC-09-ST-02 | `RebookSystemTest.refusedWhenLaunchIsNotDelayed` | Pass |
-| BR-13 | UC-09 | UC-09-ST-03 | `RebookSystemTest.refusedWhenReplacementIsScrubbed` | Pass |
-| BR-12 | UC-09 | UC-09-ST-04 | `RebookSystemTest.refusedWhenReplacementHasNoCapacity` | Pass |
-| BR-05 | UC-10 | UC-10-ST-01 | `QuizSystemTest.perfectScore` | Pass |
-| BR-05 | UC-10 | UC-10-ST-02 | `QuizSystemTest.wrongOrderEarnsNoDiscount` | Pass |
-| None | UC-10 | UC-10-ST-03 | `QuizSystemTest.visitorIsRedirectedToLogin` | Pass |
-| BR-05 | UC-10 | UC-10-ST-04 | `QuizSystemTest.perfectScoreDiscountsQuote` | Pass |
-| BR-05 | UC-10 | UC-10-ST-05 | `QuizSystemTest.bookingSpendsTheDiscount` | Pass |
-| None | UC-10 | UC-10-ST-06 | `QuizSystemTest.missingAnswerIsRefused` | Pass |
-| BR-04, BR-05, BR-07 | UC-10 | UC-10-ST-07 | `QuizSystemTest.loyaltyAndQuizDiscountsStack` | Pass |
-| None | UC-16 | UC-16-ST-01 | `BookingSystemTest.filterShowsOnlyThatCustomer` | Pass |
-| None | UC-16 | UC-16-ST-02 | `BookingSystemTest.blankFilterShowsEverything` | Pass |
-| None | UC-16 | UC-16-ST-03 | `BookingSystemTest.filterWithNoMatchShowsNothing` | Pass |
+| BR-01, BR-02, BR-03 | UC-005 | UC-005-ST-001 | `QuoteSystemTest.plainLeoQuote` | Pass |
+| BR-02, BR-03 | UC-005 | UC-005-ST-002 | `QuoteSystemTest.sizeSurchargeAndGtoMultiplier` | Pass |
+| BR-01 | UC-005 | UC-005-ST-003 | `QuoteSystemTest.massIsRoundedUp` | Pass |
+| BR-04 | UC-005 | UC-005-ST-004 | `QuoteSystemTest.loyaltyDiscountForMaxar` | Pass |
+| None | UC-005 | UC-005-ST-005 | `QuoteSystemTest.quoteCreatesNoBooking` | Pass |
+| BR-01 | UC-005 | UC-005-ST-006 | `QuoteSystemTest.zeroMassRejected` | Pass |
+| BR-02 | UC-005 | UC-005-ST-007 | `QuoteSystemTest.sizeBelowOneUnitRejected` | Pass |
+| BR-03 | UC-005 | UC-005-ST-008 | `QuoteSystemTest.unknownOrbitRejected` | Pass |
+| BR-08 | UC-006 | UC-006-ST-001 | `BookingSystemTest.validBooking` | Pass |
+| BR-15 | UC-006 | UC-006-ST-002 | `BookingSystemTest.exportControlledStartsComplianceReview` | Pass |
+| BR-15 | UC-006 | UC-006-ST-003 | `BookingSystemTest.hazardousPayloadStartsComplianceReview` | Pass |
+| BR-08 | UC-006 | UC-006-ST-004 | `BookingSystemTest.balanceDueTodayWhenLaunchIsClose` | Pass |
+| BR-13 | UC-006 | UC-006-ST-005 | `BookingSystemTest.scrubbedLaunchRefused` | Pass |
+| BR-13 | UC-006 | UC-006-ST-006 | `BookingSystemTest.pastLaunchRefused` | Pass |
+| BR-12 | UC-006 | UC-006-ST-007 | `BookingSystemTest.overCapacityDeclined` | Pass |
+| BR-02 | UC-006 | UC-006-ST-008 | `BookingSystemTest.invalidSizeIsNotBooked` | Pass |
+| None | UC-007 | UC-007-ST-001 | `PayBalanceSystemTest.payPendingBooking` | Pass |
+| BR-08 | UC-007 | UC-007-ST-002 | `PayBalanceSystemTest.payOnDueDate` | Pass |
+| None | UC-007 | UC-007-ST-003 | `PayBalanceSystemTest.alreadyPaidBooking` | Pass |
+| BR-15 | UC-007 | UC-007-ST-004 | `PayBalanceSystemTest.compliancePending` | Pass |
+| BR-09 | UC-007 | UC-007-ST-005 | Not automated: a browser cannot move the date (unit test UC-007-TC-003) | Not run |
+| BR-11 | UC-008 | UC-008-ST-001 | `CancelBookingSystemTest.depositOnlyRefundsNothing` | Pass |
+| BR-10, BR-11 | UC-008 | UC-008-ST-002 | `CancelBookingSystemTest.paidInFullFarOut` | Pass |
+| BR-10 | UC-008 | UC-008-ST-003 | `CancelBookingSystemTest.paidInFullMidRange` | Pass |
+| BR-14 | UC-008 | UC-008-ST-004 | `CancelBookingSystemTest.longDelayRefundsEverythingPaid` | Pass |
+| None | UC-008 | UC-008-ST-005 | `CancelBookingSystemTest.cancelEndsPendingComplianceReview` | Pass |
+| None | UC-008 | UC-008-ST-006 | `CancelBookingSystemTest.cannotCancelTwice` | Pass |
+| BR-14 | UC-009 | UC-009-ST-001 | `RebookSystemTest.rebookFreeAfterLongDelay` | Pass |
+| BR-14 | UC-009 | UC-009-ST-002 | `RebookSystemTest.refusedWhenLaunchIsNotDelayed` | Pass |
+| BR-13 | UC-009 | UC-009-ST-003 | `RebookSystemTest.refusedWhenReplacementIsScrubbed` | Pass |
+| BR-12 | UC-009 | UC-009-ST-004 | `RebookSystemTest.refusedWhenReplacementHasNoCapacity` | Pass |
+| BR-05 | UC-010 | UC-010-ST-001 | `QuizSystemTest.perfectScore` | Pass |
+| BR-05 | UC-010 | UC-010-ST-002 | `QuizSystemTest.wrongOrderEarnsNoDiscount` | Pass |
+| None | UC-010 | UC-010-ST-003 | `QuizSystemTest.visitorIsRedirectedToLogin` | Pass |
+| BR-05 | UC-010 | UC-010-ST-004 | `QuizSystemTest.perfectScoreDiscountsQuote` | Pass |
+| BR-05 | UC-010 | UC-010-ST-005 | `QuizSystemTest.bookingSpendsTheDiscount` | Pass |
+| None | UC-010 | UC-010-ST-006 | `QuizSystemTest.missingAnswerIsRefused` | Pass |
+| BR-04, BR-05, BR-07 | UC-010 | UC-010-ST-007 | `QuizSystemTest.loyaltyAndQuizDiscountsStack` | Pass |
+| None | UC-016 | UC-016-ST-001 | `BookingSystemTest.filterShowsOnlyThatCustomer` | Pass |
+| None | UC-016 | UC-016-ST-002 | `BookingSystemTest.blankFilterShowsEverything` | Pass |
+| None | UC-016 | UC-016-ST-003 | `BookingSystemTest.filterWithNoMatchShowsNothing` | Pass |
 
 ## Performance testing
 
@@ -191,7 +191,7 @@ All thresholds passed. Test machine: Intel Core Ultra 9 185H, 15.5 GB RAM, Windo
 
 | Bug | Found by | Symptom | Fix |
 |---|---|---|---|
-| Session id appears in the URL | System test UC-10-ST-03 | A visitor opening `/quiz` is redirected to `/login;jsessionid=...`, so the session id can end up in browser history or logs | Not fixed. A likely fix is to track sessions by cookie only (not tried) |
+| Session id appears in the URL | System test UC-010-ST-003 | A visitor opening `/quiz` is redirected to `/login;jsessionid=...`, so the session id can end up in browser history or logs | Not fixed. A likely fix is to track sessions by cookie only (not tried) |
 
 **Noted while writing the unit tests (no test failed, not fixed)**
 
