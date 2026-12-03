@@ -1,5 +1,14 @@
 # OrbitBook – Milestone 3 report sections: customer flows
 
+## Feedback log: Milestone 2 (booking, pricing, cancellation and quiz tests)
+
+| Review | Comment | What we changed | Where |
+|---|---|---|---|
+| Milestone 2 | "Broad AssertThrows. Please fix this" | Every error test now checks the exact exception type and its message | `PricingServiceImplTest`, `CancellationServiceImplTest`, `BookingServiceImplTest`, `BookingServiceCancelRebookTest`, `QuizServiceImplTest` |
+| Milestone 2 | Test case format: "Did you even read the instructions?" | Rebuilt the test case tables so each row also names its business rule and JUnit method | `docs/M3_TestCases_Nate.md` |
+| Milestone 2 | Test case traceability (marked down, no comment) | Added the business rule and JUnit method to every row, and a matrix from use case to unit and system tests | `docs/M3_TestCases_Nate.md`, traceability matrix |
+| Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results. These tables belong inside the final report itself, not only in the repository | `docs/M3_TestCases_Nate.md`, to be placed in the final report |
+
 ## System testing
 
 **What I tested.** The customer flows: request a quote (UC-05), create a booking (UC-06), pay the balance (UC-07), cancel (UC-08), rebook after a delay (UC-09), the timeline quiz (UC-10), and viewing and filtering bookings (UC-16).
