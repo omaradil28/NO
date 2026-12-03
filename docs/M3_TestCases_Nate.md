@@ -184,7 +184,7 @@ The test cases below are derived from the use case and written against `BookingS
 ## Coverage and complexity (JaCoCo 0.8.10, `./mvnw test`, report in `target/site/jacoco/index.html`)
 
 | Class | Tests | Branches covered | Lines missed | Highest method Cxty |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|
 | PricingServiceImpl | 21 | 18/18 | 0 | 5 (applyDiscounts) |
 | CancellationServiceImpl | 17 | 12/12 | 0 | 5 (getCancellationFeeRate) |
 | BookingServiceImpl | 31 (20 + 11) | 32/32 | 0 | 4 (createBooking, payBalance, cancelBooking) |
