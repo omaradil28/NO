@@ -965,7 +965,7 @@ UC-005 here is UC-05 in this specification.
 | Milestone 2 | "Broad AssertThrows. Please fix this" | Every error test now checks the exact exception type and its message | `PricingServiceImplTest`, `CancellationServiceImplTest`, `BookingServiceImplTest`, `BookingServiceCancelRebookTest`, `QuizServiceImplTest` |
 | Milestone 2 | Test case format: "Did you even read the instructions?" | Test cases now follow the handout's sample: `UC-001-TC-001` IDs, a header table for each use case and the sample's seven columns | `docs/M3_TestCases_Nate.md`, test method display names |
 | Milestone 2 | Test case traceability (marked down, no comment) | Added a matrix from use case to unit and system tests, and a table with the business rule and JUnit method for every test case ID | `docs/M3_TestCases_Nate.md`, traceability tables |
-| Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results. | Unit test case tables |
+| Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results | `docs/M3_TestCases_Nate.md` |
 
 ## Mutation testing: pricing, cancellation, booking and quiz services
 
@@ -1121,10 +1121,9 @@ CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU i
 ## Lessons learned
 
 - Writing browser tests showed that the forms had no accessible names. Adding labels made the tests simpler and also helps screen reader users.
-- Unit tests could set today's date, but system tests could not, so date rules are better tested at the unit level.
+- Unit tests can pass in any date, but the running app always uses today's. A browser test of a date rule has to change the stored data (late payment) or cannot be forced at all (Friday discount).
 - Checking the exact exception message is stricter than only checking that something was thrown: the test now fails if the wrong rule rejects the input.
 - The app shows errors on a normal page with status 200, so both the browser tests and the k6 checks have to read the page text.
-- One system test run had a timeout because the laptop went to standby in the middle of it. Looking at the log and the Windows event times showed it was not a bug in the app or the test.
 - Load testing found something the other tests could not: a page that works fine with a few bookings gets heavier as bookings pile up.
 
 ## Bugs found and fixed
