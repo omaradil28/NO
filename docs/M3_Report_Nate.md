@@ -7,7 +7,7 @@
 | Milestone 2 | "Broad AssertThrows. Please fix this" | Every error test now checks the exact exception type and its message | `PricingServiceImplTest`, `CancellationServiceImplTest`, `BookingServiceImplTest`, `BookingServiceCancelRebookTest`, `QuizServiceImplTest` |
 | Milestone 2 | Test case format: "Did you even read the instructions?" | Test cases now follow the handout's sample: `UC-001-TC-001` IDs, a header table for each use case and the sample's seven columns | `docs/M3_TestCases_Nate.md`, test method display names |
 | Milestone 2 | Test case traceability (marked down, no comment) | Added a matrix from use case to unit and system tests, and a table with the business rule and JUnit method for every test case ID | `docs/M3_TestCases_Nate.md`, traceability tables |
-| Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results. These tables belong inside the final report itself, not only in the repository | `docs/M3_TestCases_Nate.md`, to be placed in the final report |
+| Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results. | Unit test case tables |
 
 ## Mutation testing: pricing, cancellation, booking and quiz services
 
@@ -20,23 +20,13 @@ PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this br
 
 **What I tested.** The customer flows: request a quote (UC-005), create a booking (UC-006), pay the balance (UC-007), cancel (UC-008), rebook after a delay (UC-009), the timeline quiz (UC-010), and viewing and filtering bookings (UC-016).
 
-**How.** Playwright for Java drives a real Chromium browser against the whole application. `@SpringBootTest` starts the app on a random port with the in-memory H2 database and the normal startup data. There is one test class per use case, nested classes per flow, a `@DisplayName` with the test ID on every test, and `@Tag("system")` on the classes so they can be run or skipped separately.
+**How.** Playwright for Java drives a real Chromium browser against the whole application. `@SpringBootTest` starts the app on a random port with the in-memory H2 database and the normal startup data. There is one test class per use case, nested classes per flow, a `@DisplayName` with the test ID on every test, and `@Tag("system")` on the classes so they can be run (`./mvnw test -Dgroups=system`) or skipped (`-DexcludedGroups=system`).
 
 **Locators.** I find elements by ARIA role and accessible name first, then by label or text. The booking form and the quiz did not give their fields accessible names, so I added `<label>` elements to `bookings.html` and an `aria-label` to the quiz selects instead of falling back to CSS selectors.
 
 **Waiting and isolation.** There is no `Thread.sleep`; Playwright's assertions wait until the condition is true. Each test gets a fresh browser context, so no cookies are shared. The database is shared, so each test that books something uses its own unique customer name (and its own account for the quiz) and only looks at its own row. Payloads are small so launch capacity never fails a test by accident. The full set passed twice in a row, once with class and method order shuffled.
 
 **Result.** 40 system tests, 40 passing.
-
-| Use case | System tests |
-|---|---|
-| UC-005 Request booking quote | 8 |
-| UC-006 Create payload booking | 8 |
-| UC-007 Pay booking balance | 4 |
-| UC-008 Cancel booking | 6 |
-| UC-009 Rebook after launch delay | 4 |
-| UC-010 Take Apollo timeline quiz | 7 |
-| UC-016 View and filter bookings | 3 |
 
 **Thread coverage.** 40 of 41 threads (98%) have a passing Playwright test. Counted by use case flow, 23 of 24 flows (96%) are covered. The one missing is UC-007 A3, paying after the due date.
 
@@ -192,17 +182,3 @@ CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU i
 | Bug | Found by | Symptom | Fix |
 |---|---|---|---|
 | Session id appears in the URL | System test UC-010-ST-003 | A visitor opening `/quiz` is redirected to `/login;jsessionid=...`, so the session id can end up in browser history or logs | Not fixed. A likely fix is to track sessions by cookie only (not tried) |
-
-**Noted while writing the unit tests (no test failed, not fixed)**
-
-- `createBooking` checks the quiz discount twice, once directly and once inside `getQuote`.
-- `createBooking` sets the compliance review deadline from the system clock instead of the `today` argument, so the exact value cannot be tested.
-- Cancelling after the launch date (with a delay of 14 days or less) raises the fee method's `IllegalArgumentException` instead of a booking-level error. The page still shows the message.
-- `payBalance` would fail with a `NullPointerException` for a booking with no balance due date. The normal flow always sets one.
-- Some code comments use older rule numbers (BR2, BR6, BR8, BR9) that do not match the specification.
-
-**Rebooking: behavior the specification does not define**
-
-- Rebooking onto the current launch counts the booking's own mass against capacity.
-- The balance due date is not recalculated for the new launch.
-- Rebooking does not check that the booking is still active (also listed under known limitations in the specification).

@@ -190,17 +190,6 @@ The test cases below are derived from the use case and written against `BookingS
 | BookingServiceImpl | 31 (20 + 11) | 32/32 | 0 | 4 (createBooking, payBalance, cancelBooking) |
 | QuizServiceImpl | 16 | 22/22 | 0 | 4 (countCorrect) |
 
-## Observations for the "bugs found / notes" section
-These are things I saw while writing tests. None made a test fail; they are candidates to discuss, not confirmed defects.
-1. `createBooking` asks `quizService.hasUnusedDiscount` twice (once directly and once inside `getQuote`). Two repository lookups for one answer, and the result could in theory change between them.
-2. `createBooking` sets the compliance review deadline with `LocalDateTime.now().plusDays(7)` instead of using the `today` argument. Every other date is injected, so this one can't be tested for an exact value (the test only checks it is set).
-3. `rebook` does not check that the new launch differs from the current one. Rebooking onto the same launch counts the booking's own mass against capacity, so it could be wrongly declined.
-4. `rebook` does not recompute the balance due date for the new launch or reset any compliance/payment state; the old due date stays.
-5. `cancelBooking` for a launch whose date has passed (and delay is 14 days or less) throws `IllegalArgumentException` from the fee-rate method rather than a booking-level `IllegalStateException`, so the controller gets a different exception type than for the other cancel errors.
-6. `payBalance` calls `today.isAfter(booking.getBalanceDueDate())`; a booking with a null due date would throw a `NullPointerException` (the normal flow always sets it).
-7. Code comments in the services use older rule numbers (BR2, BR6, BR8, BR9) that don't match the BR-01 to BR-24 numbering in the spec.
-
-
 ## Traceability matrix (use case → unit tests → system tests)
 
 | Use case | Business rules | Unit tests (Mockito) | System tests (Playwright) |
@@ -297,49 +286,3 @@ Unit tests for UC-016 (list/filter) are `BookingServiceImplTest` UC-016-TC-001/0
 | UC-010-TC-016 | – | `QuizServiceImplTest.markUsedDoesNothingWithoutResult` |
 | UC-016-TC-001 | – | `BookingServiceImplTest.findAllReturnsRepositoryBookings` |
 | UC-016-TC-002 | – | `BookingServiceImplTest.findByCustomerFiltersByName` |
-
-## System tests – Playwright, Nate's customer flows (`src/test/java/org/cpts422/orbitbook/system/`)
-Each class is `@Tag("system")` with a `@DisplayName`, flows are `@Nested` classes, locators are role/label/text based, and there is no `Thread.sleep`. Run with `./mvnw test -Dgroups=system`; CI should skip them with `-DexcludedGroups=system`. Every test uses its own uniquely named customer, so tests do not depend on each other or on order.
-
-| ID | Test Case Name | Business rule / flow | Class.method |
-|---|---|---|---|
-| UC-005-ST-001 | 100 kg, 1U, LEO costs 1,000,000 (BR-01, BR-02, BR-03) | UC-005 | `QuoteSystemTest.plainLeoQuote` |
-| UC-005-ST-002 | size surcharge and GTO multiplier are added (BR-02, BR-03) | UC-005 | `QuoteSystemTest.sizeSurchargeAndGtoMultiplier` |
-| UC-005-ST-003 | mass is rounded up to whole kilograms (BR-01) | UC-005 | `QuoteSystemTest.massIsRoundedUp` |
-| UC-005-ST-004 | customer with 3 completed launches gets the 15% loyalty discount (BR-04) | UC-005 | `QuoteSystemTest.loyaltyDiscountForMaxar` |
-| UC-005-ST-005 | a quote does not create a booking | UC-005 | `QuoteSystemTest.quoteCreatesNoBooking` |
-| UC-005-ST-006 | zero mass is rejected (A1, BR-01) | UC-005 | `QuoteSystemTest.zeroMassRejected` |
-| UC-005-ST-007 | size below 1U is rejected (A1, BR-02) | UC-005 | `QuoteSystemTest.sizeBelowOneUnitRejected` |
-| UC-005-ST-008 | unknown orbit is rejected and named (A2, BR-03) | UC-005 | `QuoteSystemTest.unknownOrbitRejected` |
-| UC-006-ST-001 | valid booking is pending with a 20% deposit and a balance due date (BR-08) | UC-006 | `BookingSystemTest.validBooking` |
-| UC-006-ST-002 | export-controlled payload starts a compliance review with a deadline (BR-15) | UC-006 | `BookingSystemTest.exportControlledStartsComplianceReview` |
-| UC-006-ST-003 | hazardous payload starts a compliance review with a deadline (BR-15) | UC-006 | `BookingSystemTest.hazardousPayloadStartsComplianceReview` |
-| UC-006-ST-004 | launch inside 90 days has its balance due today (BR-08) | UC-006 | `BookingSystemTest.balanceDueTodayWhenLaunchIsClose` |
-| UC-006-ST-005 | scrubbed launch cannot be booked (A1, BR-13) | UC-006 | `BookingSystemTest.scrubbedLaunchRefused` |
-| UC-006-ST-006 | launch that already left cannot be booked (A1, BR-13) | UC-006 | `BookingSystemTest.pastLaunchRefused` |
-| UC-006-ST-007 | payload heavier than the launch can carry is declined (A2, BR-12) | UC-006 | `BookingSystemTest.overCapacityDeclined` |
-| UC-006-ST-008 | booking with a size below 1U is refused and not saved (A3, BR-02) | UC-006 | `BookingSystemTest.invalidSizeIsNotBooked` |
-| UC-007-ST-001 | paying a pending booking marks it PAID and pays the full price | UC-007 | `PayBalanceSystemTest.payPendingBooking` |
-| UC-007-ST-002 | balance due today can still be paid on the due date (BR-08) | UC-007 | `PayBalanceSystemTest.payOnDueDate` |
-| UC-007-ST-003 | an already paid booking has no balance to pay (A1) | UC-007 | `PayBalanceSystemTest.alreadyPaidBooking` |
-| UC-007-ST-004 | balance cannot be paid while compliance review is pending (A2, BR-15) | UC-007 | `PayBalanceSystemTest.compliancePending` |
-| UC-008-ST-001 | cancelling with only the deposit paid refunds nothing (BR-11) | UC-008 | `CancelBookingSystemTest.depositOnlyRefundsNothing` |
-| UC-008-ST-002 | paid in full, 180+ days out: the 20% deposit is kept, 80% comes back (BR-10, BR-11) | UC-008 | `CancelBookingSystemTest.paidInFullFarOut` |
-| UC-008-ST-003 | paid in full, 90-179 days out: 30% fee, 70% comes back (BR-10) | UC-008 | `CancelBookingSystemTest.paidInFullMidRange` |
-| UC-008-ST-004 | launch delayed more than 14 days: everything paid is refunded (BR-14) | UC-008 | `CancelBookingSystemTest.longDelayRefundsEverythingPaid` |
-| UC-008-ST-005 | cancelling a booking in compliance review cancels the review too | UC-008 | `CancelBookingSystemTest.cancelEndsPendingComplianceReview` |
-| UC-008-ST-006 | a cancelled booking cannot be cancelled again (A1) | UC-008 | `CancelBookingSystemTest.cannotCancelTwice` |
-| UC-009-ST-001 | booking on a long-delayed launch moves to another launch at no charge (BR-14) | UC-009 | `RebookSystemTest.rebookFreeAfterLongDelay` |
-| UC-009-ST-002 | launch delayed 14 days or less gives no free rebooking (A1, BR-14) | UC-009 | `RebookSystemTest.refusedWhenLaunchIsNotDelayed` |
-| UC-009-ST-003 | scrubbed replacement launch is refused (A2, BR-13) | UC-009 | `RebookSystemTest.refusedWhenReplacementIsScrubbed` |
-| UC-009-ST-004 | replacement launch without enough capacity is refused (A3, BR-12) | UC-009 | `RebookSystemTest.refusedWhenReplacementHasNoCapacity` |
-| UC-010-ST-001 | all five events in the right order is a perfect score (BR-05) | UC-010 | `QuizSystemTest.perfectScore` |
-| UC-010-ST-002 | a wrong order shows the score and earns no discount (BR-05) | UC-010 | `QuizSystemTest.wrongOrderEarnsNoDiscount` |
-| UC-010-ST-003 | visitor who is not logged in is sent to the login page (A1) | UC-010 | `QuizSystemTest.visitorIsRedirectedToLogin` |
-| UC-010-ST-004 | a perfect score takes 5% off the next quote and the quiz page says so (BR-05) | UC-010 | `QuizSystemTest.perfectScoreDiscountsQuote` |
-| UC-010-ST-005 | booking spends the discount: next quote is full price and the quiz cannot be retaken (BR-05) | UC-010 | `QuizSystemTest.bookingSpendsTheDiscount` |
-| UC-010-ST-006 | submission with an unanswered event is refused and earns nothing (A2) | UC-010 | `QuizSystemTest.missingAnswerIsRefused` |
-| UC-010-ST-007 | loyalty and quiz discounts are applied one after another (BR-04, BR-05, BR-07) | UC-010 | `QuizSystemTest.loyaltyAndQuizDiscountsStack` |
-| UC-016-ST-001 | filter shows only the named customer's bookings | UC-016 | `BookingSystemTest.filterShowsOnlyThatCustomer` |
-| UC-016-ST-002 | blank filter shows all bookings, including seeded ones (A1) | UC-016 | `BookingSystemTest.blankFilterShowsEverything` |
-| UC-016-ST-003 | filter with no match shows no bookings (A2) | UC-016 | `BookingSystemTest.filterWithNoMatchShowsNothing` |
