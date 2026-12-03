@@ -33,8 +33,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for BookingServiceImpl: quotes (UC-05), creating bookings (UC-06),
- * paying the balance (UC-07) and listing/filtering (UC-16).
+ * Unit tests for BookingServiceImpl: quotes (UC-005), creating bookings (UC-006),
+ * paying the balance (UC-007) and listing/filtering (UC-016).
  * The repositories and the collaborating services are mocked.
  * Cancel and rebook are in BookingServiceCancelRebookTest.
  */
@@ -99,10 +99,10 @@ class BookingServiceImplTest {
         return launch;
     }
 
-    // ---------- UC-16 View and filter bookings ----------
+    // ---------- UC-016 View and filter bookings ----------
 
     @Test
-    @DisplayName("UC-16-TC-01 findAll returns every booking from the repository")
+    @DisplayName("UC-016-TC-001 findAll returns every booking from the repository")
     void findAllReturnsRepositoryBookings() {
         List<Booking> bookings = List.of(new Booking(), new Booking());
         when(bookingRepository.findAll()).thenReturn(bookings);
@@ -111,7 +111,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-16-TC-02 findByCustomer filters by customer name")
+    @DisplayName("UC-016-TC-002 findByCustomer filters by customer name")
     void findByCustomerFiltersByName() {
         List<Booking> bookings = List.of(new Booking());
         when(bookingRepository.findByCustomerName("Acme")).thenReturn(bookings);
@@ -119,10 +119,10 @@ class BookingServiceImplTest {
         assertSame(bookings, bookingService.findByCustomer("Acme"));
     }
 
-    // ---------- UC-05 Request booking quote ----------
+    // ---------- UC-005 Request booking quote ----------
 
     @Test
-    @DisplayName("UC-05-TC-22 Quote passes the loyalty count and quiz discount to pricing")
+    @DisplayName("UC-005-TC-022 Quote passes the loyalty count and quiz discount to pricing")
     void quoteUsesLoyaltyAndQuizDiscount() {
         when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(true);
         when(bookingRepository.countByCustomerNameAndStatus("Acme", "COMPLETED")).thenReturn(4);
@@ -134,7 +134,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-05-TC-23 Quote for a visitor with no quiz discount and no history")
+    @DisplayName("UC-005-TC-023 Quote for a visitor with no quiz discount and no history")
     void quoteForNewCustomer() {
         when(quizService.hasUnusedDiscount(null)).thenReturn(false);
         when(bookingRepository.countByCustomerNameAndStatus("Newbie", "COMPLETED")).thenReturn(0);
@@ -143,10 +143,10 @@ class BookingServiceImplTest {
         assertEquals(500_000.0, bookingService.getQuote("Newbie", null, 50, 1, "LEO", TODAY), 0.001);
     }
 
-    // ---------- UC-06 Create payload booking ----------
+    // ---------- UC-006 Create payload booking ----------
 
     @Test
-    @DisplayName("UC-06-TC-01 Valid booking is saved as PENDING with a 20% deposit and due date 90 days before launch")
+    @DisplayName("UC-006-TC-001 Valid booking is saved as PENDING with a 20% deposit and due date 90 days before launch")
     void createsPendingBookingWithDeposit() {
         Launch launch = stubOpenLaunchWithRoom();
         when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);
@@ -168,7 +168,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-02 Export-controlled payload needs compliance review with a deadline")
+    @DisplayName("UC-006-TC-002 Export-controlled payload needs compliance review with a deadline")
     void exportControlledNeedsComplianceReview() {
         stubOpenLaunchWithRoom();
         when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);
@@ -180,7 +180,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-03 Hazardous payload needs compliance review with a deadline")
+    @DisplayName("UC-006-TC-003 Hazardous payload needs compliance review with a deadline")
     void hazardousNeedsComplianceReview() {
         stubOpenLaunchWithRoom();
         when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(false);
@@ -192,7 +192,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-04 An unused quiz discount is applied and then marked used")
+    @DisplayName("UC-006-TC-004 An unused quiz discount is applied and then marked used")
     void quizDiscountMarkedUsedAfterSave() {
         stubOpenLaunchWithRoom();
         when(quizService.hasUnusedDiscount(USER_ID)).thenReturn(true);
@@ -203,7 +203,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-05 Balance is due today when 90 days before launch has already passed")
+    @DisplayName("UC-006-TC-005 Balance is due today when 90 days before launch has already passed")
     void balanceDueTodayWhenLaunchIsSoon() {
         Launch launch = launch(TODAY.plusDays(40), 1000, "SCHEDULED");
         when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch));
@@ -219,7 +219,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-06 Booking is rejected when the launch does not exist")
+    @DisplayName("UC-006-TC-006 Booking is rejected when the launch does not exist")
     void rejectsUnknownLaunch() {
         when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.empty());
 
@@ -230,7 +230,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-07 Booking is rejected when the launch is scrubbed")
+    @DisplayName("UC-006-TC-007 Booking is rejected when the launch is scrubbed")
     void rejectsScrubbedLaunch() {
         when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch(FAR_LAUNCH, 1000, "SCRUBBED")));
 
@@ -240,7 +240,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-08 Booking is rejected when the launch date is today (not in the future)")
+    @DisplayName("UC-006-TC-008 Booking is rejected when the launch date is today (not in the future)")
     void rejectsLaunchHappeningToday() {
         when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch(TODAY, 1000, "SCHEDULED")));
 
@@ -250,7 +250,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-09 Booking is rejected when it would exceed the mass limit; cancelled bookings do not count")
+    @DisplayName("UC-006-TC-009 Booking is rejected when it would exceed the mass limit; cancelled bookings do not count")
     void rejectsWhenOverCapacity() {
         Launch launch = launch(FAR_LAUNCH, 500, "SCHEDULED");
         when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch));
@@ -266,7 +266,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-06-TC-10 Booking exactly filling the remaining capacity is accepted")
+    @DisplayName("UC-006-TC-010 Booking exactly filling the remaining capacity is accepted")
     void acceptsBookingThatExactlyFillsCapacity() {
         Launch launch = launch(FAR_LAUNCH, 500, "SCHEDULED");
         when(launchRepository.findById(LAUNCH_ID)).thenReturn(Optional.of(launch));
@@ -281,10 +281,10 @@ class BookingServiceImplTest {
         assertEquals("PENDING", saved.getStatus());
     }
 
-    // ---------- UC-07 Pay booking balance ----------
+    // ---------- UC-007 Pay booking balance ----------
 
     @Test
-    @DisplayName("UC-07-TC-01 Paying on time pays the full price and marks the booking PAID")
+    @DisplayName("UC-007-TC-001 Paying on time pays the full price and marks the booking PAID")
     void payBalanceBeforeDueDate() {
         Booking booking = bookingToPay("PENDING", ComplianceStatus.NOT_REQUIRED, TODAY.plusDays(10));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -297,7 +297,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-07-TC-02 Paying on the due date itself is still on time")
+    @DisplayName("UC-007-TC-002 Paying on the due date itself is still on time")
     void payBalanceOnDueDate() {
         Booking booking = bookingToPay("PENDING", ComplianceStatus.APPROVED, TODAY);
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -307,7 +307,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-07-TC-03 Paying after the due date cancels the booking and keeps the deposit")
+    @DisplayName("UC-007-TC-003 Paying after the due date cancels the booking and keeps the deposit")
     void payBalanceAfterDueDateCancels() {
         Booking booking = bookingToPay("PENDING", ComplianceStatus.NOT_REQUIRED, TODAY.minusDays(1));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -322,7 +322,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-07-TC-04 Paying is rejected while compliance review is pending")
+    @DisplayName("UC-007-TC-004 Paying is rejected while compliance review is pending")
     void payBalanceRejectedWhilePendingCompliance() {
         Booking booking = bookingToPay("PENDING", ComplianceStatus.PENDING, TODAY.plusDays(10));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -334,7 +334,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-07-TC-05 Paying is rejected when the booking is not PENDING")
+    @DisplayName("UC-007-TC-005 Paying is rejected when the booking is not PENDING")
     void payBalanceRejectedWhenNotPending() {
         Booking booking = bookingToPay("PAID", ComplianceStatus.NOT_REQUIRED, TODAY.plusDays(10));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -345,7 +345,7 @@ class BookingServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-07-TC-06 Paying is rejected when the booking does not exist")
+    @DisplayName("UC-007-TC-006 Paying is rejected when the booking does not exist")
     void payBalanceRejectedForUnknownBooking() {
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.empty());
 
