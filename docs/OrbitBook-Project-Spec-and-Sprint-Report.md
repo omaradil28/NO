@@ -1085,9 +1085,9 @@ A path is a flow of the use case in this specification. Every thread assumes the
 | BR-05 | UC-010 | UC-010-ST-005 | `QuizSystemTest.bookingSpendsTheDiscount` | Pass |
 | None | UC-010 | UC-010-ST-006 | `QuizSystemTest.missingAnswerIsRefused` | Pass |
 | BR-04, BR-05, BR-07 | UC-010 | UC-010-ST-007 | `QuizSystemTest.loyaltyAndQuizDiscountsStack` | Pass |
-| None | UC-016 | UC-016-ST-001 | `BookingSystemTest.filterShowsOnlyThatCustomer` | Pass |
-| None | UC-016 | UC-016-ST-002 | `BookingSystemTest.blankFilterShowsEverything` | Pass |
-| None | UC-016 | UC-016-ST-003 | `BookingSystemTest.filterWithNoMatchShowsNothing` | Pass |
+| None | UC-016 | UC-016-ST-001 | `ViewBookingsSystemTest.filterShowsOnlyThatCustomer` | Pass |
+| None | UC-016 | UC-016-ST-002 | `ViewBookingsSystemTest.blankFilterShowsEverything` | Pass |
+| None | UC-016 | UC-016-ST-003 | `ViewBookingsSystemTest.filterWithNoMatchShowsNothing` | Pass |
 
 ## Performance testing
 

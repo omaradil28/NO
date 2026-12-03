@@ -13,12 +13,9 @@ import java.util.regex.Pattern;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
-/**
- * System tests for UC-006 Create Payload Booking (BR-08, BR-12, BR-13, BR-15) and
- * UC-016 View and Filter Bookings.
- */
+/** System tests for UC-006 Create Payload Booking (BR-08, BR-12, BR-13, BR-15). */
 @Tag("system")
-@DisplayName("UC-006 Create payload booking and UC-016 View and filter bookings")
+@DisplayName("UC-006 Create payload booking")
 class BookingSystemTest extends SystemTestBase {
 
     private static final String PAST = "Falcon Rideshare 9";   // launched 120 days ago
@@ -28,7 +25,7 @@ class BookingSystemTest extends SystemTestBase {
     }
 
     @Nested
-    @DisplayName("UC-006 Booking is created")
+    @DisplayName("Booking is created")
     class BookingIsCreated {
 
         @Test
@@ -92,7 +89,7 @@ class BookingSystemTest extends SystemTestBase {
     }
 
     @Nested
-    @DisplayName("UC-006 Booking is refused")
+    @DisplayName("Booking is refused")
     class BookingIsRefused {
 
         @Test
@@ -143,55 +140,6 @@ class BookingSystemTest extends SystemTestBase {
 
             assertThat(page.getByText("Payload size must be at least 1U")).isVisible();
             assertThat(bookingRow(customer)).hasCount(0);
-        }
-    }
-
-    @Nested
-    @DisplayName("UC-016 Bookings are listed and filtered")
-    class BookingsAreFiltered {
-
-        private void filterBy(String customer) {
-            page.getByRole(AriaRole.TEXTBOX, new Page.GetByRoleOptions().setName("Filter by customer:")).fill(customer);
-            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Filter")).click();
-        }
-
-        @Test
-        @DisplayName("UC-016-ST-001 filter shows only the named customer's bookings")
-        void filterShowsOnlyThatCustomer() {
-            String wanted = uniqueCustomer("Wanted");
-            String other = uniqueCustomer("Other");
-            bookAndFindRow(wanted, FALCON);
-            bookAndFindRow(other, FALCON);
-
-            openBookings();
-            filterBy(wanted);
-
-            assertThat(bookingRow(wanted)).hasCount(1);
-            assertThat(bookingRow(other)).hasCount(0);
-        }
-
-        @Test
-        @DisplayName("UC-016-ST-002 blank filter shows all bookings, including seeded ones (A1)")
-        void blankFilterShowsEverything() {
-            String customer = uniqueCustomer("Everyone");
-            bookAndFindRow(customer, FALCON);
-
-            openBookings();
-            filterBy("");
-
-            assertThat(bookingRow(customer)).hasCount(1);
-            assertThat(bookingRow("Maxar").first()).isVisible();
-        }
-
-        @Test
-        @DisplayName("UC-016-ST-003 filter with no match shows no bookings (A2)")
-        void filterWithNoMatchShowsNothing() {
-            openBookings();
-            filterBy("Nobody With This Name");
-
-            assertThat(bookingRow("Maxar")).hasCount(0);
-            assertThat(bookingRow("PENDING")).hasCount(0);   // no booking row of any status is left
-            assertThat(bookingRow("COMPLETED")).hasCount(0);
         }
     }
 }
