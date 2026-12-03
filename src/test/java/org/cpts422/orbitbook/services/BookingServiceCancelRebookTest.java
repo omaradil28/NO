@@ -28,7 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for the cancel (UC-08) and rebook (UC-09) methods of BookingServiceImpl.
+ * Unit tests for the cancel (UC-008) and rebook (UC-009) methods of BookingServiceImpl.
  * Kept in their own class so each teammate edits a separate file.
  * The repositories and the collaborating services are mocked.
  */
@@ -75,10 +75,10 @@ class BookingServiceCancelRebookTest {
         return booking;
     }
 
-    // ---------- UC-08 Cancel booking ----------
+    // ---------- UC-008 Cancel booking ----------
 
     @Test
-    @DisplayName("UC-08-TC-11 Cancelling stores the refund from the cancellation service and sets CANCELLED")
+    @DisplayName("UC-008-TC-011 Cancelling stores the refund from the cancellation service and sets CANCELLED")
     void cancelStoresRefund() {
         Launch launch = launch(LAUNCH_DATE, 1000, "SCHEDULED", 0);
         Booking booking = booking("PENDING", launch);
@@ -97,7 +97,7 @@ class BookingServiceCancelRebookTest {
     }
 
     @Test
-    @DisplayName("UC-08-TC-12 Cancelling a booking with compliance pending also cancels the compliance review")
+    @DisplayName("UC-008-TC-012 Cancelling a booking with compliance pending also cancels the compliance review")
     void cancelCancelsPendingCompliance() {
         Launch launch = launch(LAUNCH_DATE, 1000, "SCHEDULED", 0);
         Booking booking = booking("PAID", launch);
@@ -112,7 +112,7 @@ class BookingServiceCancelRebookTest {
     }
 
     @Test
-    @DisplayName("UC-08-TC-13 Cancelling an already cancelled booking is rejected")
+    @DisplayName("UC-008-TC-013 Cancelling an already cancelled booking is rejected")
     void cancelRejectsCancelledBooking() {
         Booking booking = booking("CANCELLED", launch(LAUNCH_DATE, 1000, "SCHEDULED", 0));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -124,26 +124,30 @@ class BookingServiceCancelRebookTest {
     }
 
     @Test
-    @DisplayName("UC-08-TC-14 Cancelling a completed booking is rejected")
+    @DisplayName("UC-008-TC-014 Cancelling a completed booking is rejected")
     void cancelRejectsCompletedBooking() {
         Booking booking = booking("COMPLETED", launch(LAUNCH_DATE, 1000, "SCHEDULED", 0));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        assertEquals("This booking can no longer be cancelled", e.getMessage());
     }
 
     @Test
-    @DisplayName("UC-08-TC-15 Cancelling an unknown booking is rejected")
+    @DisplayName("UC-008-TC-015 Cancelling an unknown booking is rejected")
     void cancelRejectsUnknownBooking() {
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        assertEquals("Booking not found", e.getMessage());
     }
 
-    // ---------- UC-09 Rebook after launch delay ----------
+    // ---------- UC-009 Rebook after launch delay ----------
 
     @Test
-    @DisplayName("UC-09-TC-01 A launch delayed more than 14 days can be rebooked for free")
+    @DisplayName("UC-009-TC-001 A launch delayed more than 14 days can be rebooked for free")
     void rebookMovesBookingToNewLaunch() {
         Booking booking = booking("PAID", launch(LAUNCH_DATE, 1000, "SCHEDULED", 15));
         Launch newLaunch = launch(LAUNCH_DATE.plusDays(60), 1000, "SCHEDULED", 0);
@@ -158,19 +162,19 @@ class BookingServiceCancelRebookTest {
     }
 
     @Test
-    @DisplayName("UC-09-TC-02 A delay of exactly 14 days does not qualify for free rebooking")
+    @DisplayName("UC-009-TC-002 A delay of exactly 14 days does not qualify for free rebooking")
     void rebookRejectsDelayOfFourteenDays() {
         Booking booking = booking("PAID", launch(LAUNCH_DATE, 1000, "SCHEDULED", 14));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
-        assertTrue(e.getMessage().contains("delayed more than 14 days"));
+        assertEquals("Free rebooking is only allowed when the launch is delayed more than 14 days", e.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 
     @Test
-    @DisplayName("UC-09-TC-03 Rebooking to a launch that does not exist is rejected")
+    @DisplayName("UC-009-TC-003 Rebooking to a launch that does not exist is rejected")
     void rebookRejectsUnknownNewLaunch() {
         Booking booking = booking("PAID", launch(LAUNCH_DATE, 1000, "SCHEDULED", 20));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -182,29 +186,33 @@ class BookingServiceCancelRebookTest {
     }
 
     @Test
-    @DisplayName("UC-09-TC-04 Rebooking to a scrubbed launch is rejected")
+    @DisplayName("UC-009-TC-004 Rebooking to a scrubbed launch is rejected")
     void rebookRejectsScrubbedNewLaunch() {
         Booking booking = booking("PAID", launch(LAUNCH_DATE, 1000, "SCHEDULED", 20));
         Launch newLaunch = launch(LAUNCH_DATE.plusDays(60), 1000, "SCRUBBED", 0);
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
         when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        assertEquals("This launch has been scrubbed", e.getMessage());
     }
 
     @Test
-    @DisplayName("UC-09-TC-05 Rebooking to a launch that is not in the future is rejected")
+    @DisplayName("UC-009-TC-005 Rebooking to a launch that is not in the future is rejected")
     void rebookRejectsPastNewLaunch() {
         Booking booking = booking("PAID", launch(LAUNCH_DATE, 1000, "SCHEDULED", 20));
         Launch newLaunch = launch(TODAY, 1000, "SCHEDULED", 0);
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
         when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        assertEquals("This launch is no longer taking bookings", e.getMessage());
     }
 
     @Test
-    @DisplayName("UC-09-TC-06 Rebooking to a launch without enough capacity is rejected")
+    @DisplayName("UC-009-TC-006 Rebooking to a launch without enough capacity is rejected")
     void rebookRejectsFullNewLaunch() {
         Booking booking = booking("PAID", launch(LAUNCH_DATE, 1000, "SCHEDULED", 20));
         Launch newLaunch = launch(LAUNCH_DATE.plusDays(60), 150, "SCHEDULED", 0);
@@ -215,7 +223,9 @@ class BookingServiceCancelRebookTest {
         when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));
         when(bookingRepository.findByLaunch(newLaunch)).thenReturn(List.of(other));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        assertEquals("Booking declined: only 50.0 kg of capacity left on Falcon Test", e.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 }

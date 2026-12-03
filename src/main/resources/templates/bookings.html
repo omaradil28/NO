@@ -32,31 +32,31 @@
 
 <h2>Reserve payload space</h2>
 <form method="post">
-    <p>Customer name: <input type="text" name="customerName" required></p>
-    <p>Launch:
+    <p><label>Customer name: <input type="text" name="customerName" required></label></p>
+    <p><label>Launch:
         <select name="launchId">
             <option th:each="launch : ${launches}" th:value="${launch.id}" th:text="${launch.name}"></option>
         </select>
-    </p>
-    <p>Mass (kg): <input type="number" name="massKg" step="0.1" min="0.1" required></p>
-    <p>Size (U): <input type="number" name="sizeUnits" min="1" value="1" required></p>
-    <p>Target orbit:
+    </label></p>
+    <p><label>Mass (kg): <input type="number" name="massKg" step="0.1" min="0.1" required></label></p>
+    <p><label>Size (U): <input type="number" name="sizeUnits" min="1" value="1" required></label></p>
+    <p><label>Target orbit:
         <select name="orbit">
             <option value="LEO">LEO</option>
             <option value="GTO">GTO</option>
         </select>
-    </p>
+    </label></p>
     <p><a href="/quiz">Take the timeline quiz</a> for 5% off (applied automatically once you log in and score 100%)</p>
-    <p><input type="checkbox" name="insured" value="true"> Add optional launch insurance</p>
-    <p><input type="checkbox" name="exportControlled" value="true"> Payload is export-controlled</p>
-    <p><input type="checkbox" name="hazardousMaterial" value="true"> Payload contains hazardous material</p>
+    <p><label><input type="checkbox" name="insured" value="true"> Add optional launch insurance</label></p>
+    <p><label><input type="checkbox" name="exportControlled" value="true"> Payload is export-controlled</label></p>
+    <p><label><input type="checkbox" name="hazardousMaterial" value="true"> Payload contains hazardous material</label></p>
     <button type="submit" formaction="/bookings/quote">Get quote</button>
     <button type="submit" formaction="/bookings/create">Book (pay 20% deposit)</button>
 </form>
 
 <h2>Bookings</h2>
 <form method="get" action="/bookings">
-    Filter by customer: <input type="text" name="customer">
+    <label>Filter by customer: <input type="text" name="customer"></label>
     <button type="submit">Filter</button>
 </form>
 <table border="1">

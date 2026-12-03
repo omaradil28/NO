@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Unit tests for CancellationServiceImpl (UC-08 Cancel Booking, BR-10, BR-11, BR-14).
+ * Unit tests for CancellationServiceImpl (UC-008 Cancel Booking, BR-10, BR-11, BR-14).
  * It has no dependencies, so there is nothing to mock.
  */
 class CancellationServiceImplTest {
@@ -20,7 +20,7 @@ class CancellationServiceImplTest {
 
     // ---------- getCancellationFeeRate (BR-10) ----------
 
-    @ParameterizedTest(name = "UC-08-TC-01 {0} days before launch -> fee rate {1}")
+    @ParameterizedTest(name = "UC-008-TC-001 {0} days before launch -> fee rate {1}")
     @CsvSource({
             "0,   0.90",
             "29,  0.90",
@@ -36,49 +36,51 @@ class CancellationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-08-TC-02 Cancelling after the launch date is rejected")
+    @DisplayName("UC-008-TC-002 Cancelling after the launch date is rejected")
     void feeRateRejectsNegativeDays() {
-        assertThrows(IllegalArgumentException.class, () -> cancellationService.getCancellationFeeRate(-1));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> cancellationService.getCancellationFeeRate(-1));
+        assertEquals("Cannot cancel a booking after the launch date", e.getMessage());
     }
 
     // ---------- calculateRefund (BR-11, BR-14) ----------
 
     @Test
-    @DisplayName("UC-08-TC-03 Delay over 14 days refunds everything paid")
+    @DisplayName("UC-008-TC-003 Delay over 14 days refunds everything paid")
     void longDelayRefundsAllPaid() {
         assertEquals(40_000.0, cancellationService.calculateRefund(100_000, 40_000, 5, 15), DELTA);
     }
 
     @Test
-    @DisplayName("UC-08-TC-04 Delay of exactly 14 days is not a full refund")
+    @DisplayName("UC-008-TC-004 Delay of exactly 14 days is not a full refund")
     void delayOfFourteenDaysDoesNotQualify() {
         // paid 100,000, 10 days out: fee 90,000 kept, refund 10,000
         assertEquals(10_000.0, cancellationService.calculateRefund(100_000, 100_000, 10, 14), DELTA);
     }
 
     @Test
-    @DisplayName("UC-08-TC-05 The 20% deposit is kept when it is larger than the fee")
+    @DisplayName("UC-008-TC-005 The 20% deposit is kept when it is larger than the fee")
     void depositKeptWhenLargerThanFee() {
         // 200 days out: fee 10% = 10,000; deposit 20,000 is kept; refund 80,000
         assertEquals(80_000.0, cancellationService.calculateRefund(100_000, 100_000, 200, 0), DELTA);
     }
 
     @Test
-    @DisplayName("UC-08-TC-06 The fee is kept when it is larger than the deposit")
+    @DisplayName("UC-008-TC-006 The fee is kept when it is larger than the deposit")
     void feeKeptWhenLargerThanDeposit() {
         // 60 days out: fee 60% = 60,000; refund 40,000
         assertEquals(40_000.0, cancellationService.calculateRefund(100_000, 100_000, 60, 0), DELTA);
     }
 
     @Test
-    @DisplayName("UC-08-TC-07 Refund is floored at zero when only a small amount was paid")
+    @DisplayName("UC-008-TC-007 Refund is floored at zero when only a small amount was paid")
     void refundFlooredAtZero() {
         // paid 10,000 (less than the 20,000 deposit): would be -10,000, so 0
         assertEquals(0.0, cancellationService.calculateRefund(100_000, 10_000, 100, 0), DELTA);
     }
 
     @Test
-    @DisplayName("UC-08-TC-08 Refund is rounded to cents")
+    @DisplayName("UC-008-TC-008 Refund is rounded to cents")
     void refundRoundedToCents() {
         // paid 1000.555, total 1000, 200 days: fee 100.0555, deposit 200 kept, refund 800.555 -> 800.56 or 800.55
         double refund = cancellationService.calculateRefund(1000, 1000.555, 200, 0);
@@ -87,13 +89,15 @@ class CancellationServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-08-TC-09 Invalid days before launch is rejected when no long delay applies")
+    @DisplayName("UC-008-TC-009 Invalid days before launch is rejected when no long delay applies")
     void refundRejectsNegativeDays() {
-        assertThrows(IllegalArgumentException.class, () -> cancellationService.calculateRefund(100_000, 100_000, -3, 0));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> cancellationService.calculateRefund(100_000, 100_000, -3, 0));
+        assertEquals("Cannot cancel a booking after the launch date", e.getMessage());
     }
 
     @Test
-    @DisplayName("UC-08-TC-10 A long delay refunds in full even after the launch date")
+    @DisplayName("UC-008-TC-010 A long delay refunds in full even after the launch date")
     void longDelayIgnoresNegativeDays() {
         assertEquals(20_000.0, cancellationService.calculateRefund(100_000, 20_000, -3, 30), DELTA);
     }

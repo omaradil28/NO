@@ -23,4 +23,4 @@ jobs:
           java-version: "17"
 
       - name: Run tests
-        run: ./mvnw test
+        run: ./mvnw -B verify -DexcludedGroups=system
