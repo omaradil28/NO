@@ -971,8 +971,8 @@ UC-005 here is UC-05 in this specification.
 
 PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this branch combined with `main`. Killed: `PricingServiceImpl` 30 of 30, `CancellationServiceImpl` 22 of 23, `BookingServiceImpl` 65 of 65, `QuizServiceImpl` 27 of 27.
 
-- 7 mutants survived my own unit tests (`BookingServiceImpl` lines 73, 75, 76, 78, 79 and 108, `QuizServiceImpl` line 105). The team's `MutationKillingTest` kills all of them.
-- The one survivor is equivalent: `CancellationServiceImpl` line 38 changes `refund < 0` to `refund <= 0`. They differ only when the refund is exactly 0, and then the line sets it to 0, which it already is.
+- Without the team's `MutationKillingTest`, 8 mutants survive in these classes. That file kills 7 of them (`BookingServiceImpl` lines 73, 75, 76, 78, 79 and 108, `QuizServiceImpl` line 105).
+- The 8th is equivalent: `CancellationServiceImpl` line 38 changes `refund < 0` to `refund <= 0`. They differ only when the refund is exactly 0, and then the line sets it to 0, which it already is.
 
 ## System testing
 
