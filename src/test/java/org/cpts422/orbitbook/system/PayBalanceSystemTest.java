@@ -3,21 +3,29 @@ package org.cpts422.orbitbook.system;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+import org.cpts422.orbitbook.entities.Booking;
+import org.cpts422.orbitbook.repositories.BookingRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.LocalDate;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
  * System tests for UC-007 Pay Booking Balance (BR-08, BR-09, BR-15).
- * BR-09 (paying after the due date cancels the booking) needs a date in the past, which a
- * browser test cannot set, so that rule is covered by BookingServiceImplTest (UC-007-TC-003).
+ * The browser cannot move a date, so the late-payment test (BR-09) changes the booking's
+ * due date in the database first and then pays through the page.
  */
 @Tag("system")
 @DisplayName("UC-007 Pay booking balance")
 class PayBalanceSystemTest extends SystemTestBase {
+
+    @Autowired
+    BookingRepository bookingRepository;
 
     @Nested
     @DisplayName("Balance is paid")
@@ -83,6 +91,26 @@ class PayBalanceSystemTest extends SystemTestBase {
 
             assertThat(page.getByText("Compliance review must be approved before the balance can be paid")).isVisible();
             assertThat(cell(row, COL_STATUS)).hasText("PENDING");
+        }
+
+        @Test
+        @DisplayName("UC-007-ST-005 paying after the due date cancels the booking and keeps the deposit (A3, BR-09)")
+        void paymentAfterDueDate() {
+            String customer = uniqueCustomer("Pay Late");
+            Locator row = bookAndFindRow(customer, FALCON);
+            String deposit = cell(row, COL_PAID).textContent().trim();
+            LocalDate yesterday = LocalDate.now().minusDays(1);
+            Booking booking = bookingRepository.findByCustomerName(customer).get(0);
+            booking.setBalanceDueDate(yesterday);
+            bookingRepository.save(booking);
+
+            button(row, "Pay balance").click();
+
+            assertThat(page.getByText("Balance was due " + yesterday
+                    + ". The booking was cancelled and the deposit is kept.")).isVisible();
+            assertThat(cell(row, COL_STATUS)).hasText("CANCELLED");
+            assertThat(cell(row, COL_PAID)).hasText(deposit);
+            assertThat(cell(row, COL_REFUND)).hasText("0.00");
         }
     }
 }
