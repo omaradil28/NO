@@ -13,7 +13,7 @@
 
 <form method="post" th:action="@{/quiz/submit}">
     <p th:each="event : ${events}">
-        <select name="positions">
+        <select name="positions" th:attr="aria-label=${'Position of: ' + event}">
             <option th:each="n : ${#numbers.sequence(1, eventCount)}" th:value="${n}" th:text="${n}"></option>
         </select>
         <span th:text="${event}"></span>
