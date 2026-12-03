@@ -1,0 +1,146 @@
+package org.cpts422.orbitbook.system;
+
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+/**
+ * System tests for UC-10 Take Apollo Timeline Quiz and the one-time 5% quiz discount (BR-05).
+ * Every test registers its own new customer account, because the discount belongs to the account.
+ */
+@Tag("system")
+@DisplayName("UC-10 Take Apollo timeline quiz")
+class QuizSystemTest extends SystemTestBase {
+
+    /** The real order of the events (test data from the specification): event -> position. */
+    private static final Map<String, String> CORRECT_POSITION = new LinkedHashMap<>();
+
+    static {
+        CORRECT_POSITION.put("Cabin fire during a launch rehearsal", "1");
+        CORRECT_POSITION.put("First crewed flight around the Moon", "2");
+        CORRECT_POSITION.put("First Moon landing", "3");
+        CORRECT_POSITION.put("Oxygen tank failure on the way to the Moon", "4");
+        CORRECT_POSITION.put("Last crewed Moon landing", "5");
+    }
+
+    private void openQuizFromNavigation() {
+        page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Quiz").setExact(true)).click();
+        assertThat(page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("Apollo launch timeline quiz")))
+                .isVisible();
+    }
+
+    private void answerCorrectlyAndSubmit() {
+        CORRECT_POSITION.forEach((event, position) ->
+                page.getByLabel("Position of: " + event, new Page.GetByLabelOptions().setExact(true))
+                        .selectOption(position));
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Submit answers")).click();
+    }
+
+    private void takePerfectQuiz() {
+        openQuizFromNavigation();
+        answerCorrectlyAndSubmit();
+        assertThat(page.getByText("Perfect score!")).isVisible();
+    }
+
+    @Nested
+    @DisplayName("Quiz is scored")
+    class QuizIsScored {
+
+        @Test
+        @DisplayName("UC-10-ST-01 all five events in the right order is a perfect score (BR-05)")
+        void perfectScore() {
+            registerAndLogin();
+
+            takePerfectQuiz();
+
+            assertThat(page.getByText("You placed 5 of 5 events correctly.")).isVisible();
+            assertThat(page.getByText("You earned 5% off your next booking.")).isVisible();
+        }
+
+        @Test
+        @DisplayName("UC-10-ST-02 a wrong order shows the score and earns no discount (BR-05)")
+        void wrongOrderEarnsNoDiscount() {
+            String account = registerAndLogin();
+            openQuizFromNavigation();
+
+            // every answer is left on position 1, so only the first event is in the right place
+            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Submit answers")).click();
+
+            assertThat(page.getByText("You placed 1 of 5 events correctly.")).isVisible();
+            assertThat(page.getByText("You need all of them right to earn the discount.")).isVisible();
+            assertThat(page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Try again"))).isVisible();
+
+            requestQuote(account, FALCON, "100", 1, "LEO");
+            assertThat(page.getByText("Quote for " + account + ": $" + money(afterDiscounts(1_000_000, false, false))))
+                    .isVisible();
+        }
+    }
+
+    @Nested
+    @DisplayName("Quiz needs a logged-in user")
+    class QuizNeedsLogin {
+
+        @Test
+        @DisplayName("UC-10-ST-03 visitor who is not logged in is sent to the login page (A1)")
+        void visitorIsRedirectedToLogin() {
+            page.navigate(url("/quiz"));
+
+            // On a first visit the browser has no cookie yet, so Tomcat may add ";jsessionid=..."
+            // to the redirect address. The path itself still has to be /login.
+            // Playwright runs this as a JavaScript regex, so Java's Pattern.quote cannot be used here.
+            assertThat(page).hasURL(Pattern.compile("^" + url("/login") + "(;jsessionid=\\w+)?$"));
+            assertThat(page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("Log in"))).isVisible();
+        }
+    }
+
+    @Nested
+    @DisplayName("Discount is used once")
+    class DiscountIsUsedOnce {
+
+        @Test
+        @DisplayName("UC-10-ST-04 a perfect score takes 5% off the next quote and the quiz page says so (BR-05)")
+        void perfectScoreDiscountsQuote() {
+            String account = registerAndLogin();
+            takePerfectQuiz();
+
+            page.navigate(url("/quiz"));
+            assertThat(page.getByText("You already have an unused 5% discount.")).isVisible();
+
+            requestQuote(account, FALCON, "100", 1, "LEO");
+            assertThat(page.getByText("Quote for " + account + ": $" + money(afterDiscounts(1_000_000, false, true))))
+                    .isVisible();
+        }
+
+        @Test
+        @DisplayName("UC-10-ST-05 booking spends the discount: next quote is full price and the quiz cannot be retaken (BR-05)")
+        void bookingSpendsTheDiscount() {
+            String account = registerAndLogin();
+            takePerfectQuiz();
+
+            book(account, FALCON, "10", 1, "LEO");
+            assertThat(page.getByText("Booking created. 20% deposit charged.")).isVisible();
+            assertThat(cell(bookingRow(account), COL_TOTAL))
+                    .hasText(money(afterDiscounts(100_000, false, true)));
+
+            requestQuote(account, FALCON, "10", 1, "LEO");
+            assertThat(page.getByText("Quote for " + account + ": $" + money(afterDiscounts(100_000, false, false))))
+                    .isVisible();
+
+            page.navigate(url("/quiz"));
+            assertThat(page.getByText("You already have an unused 5% discount.")).hasCount(0);
+            answerCorrectlyAndSubmit();
+            assertThat(page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName("Cannot complete that action")))
+                    .isVisible();
+            assertThat(page.getByText("You already used your quiz discount. It can be used once per account.")).isVisible();
+        }
+    }
+}
