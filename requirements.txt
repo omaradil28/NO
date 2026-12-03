@@ -1,0 +1,18 @@
+# OrbitBook requirements
+# This is a Java / Maven project; there are no Python (pip) dependencies.
+# Dependencies are managed in pom.xml and resolved automatically by the Maven Wrapper.
+
+# Runtime/tooling prerequisites
+# - Java 17 or newer (JDK)
+# - Maven: not required separately (use ./mvnw or .\mvnw.cmd)
+
+# Main dependencies (declared in pom.xml)
+# - Spring Boot 3.1.3 (parent)
+# - spring-boot-starter-web
+# - spring-boot-starter-thymeleaf
+# - spring-boot-starter-data-jpa
+# - H2 database (in-memory)
+
+# Test / coverage
+# - spring-boot-starter-test
+# - jacoco-maven-plugin 0.8.10
