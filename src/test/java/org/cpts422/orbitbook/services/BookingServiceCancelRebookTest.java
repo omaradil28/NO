@@ -129,7 +129,9 @@ class BookingServiceCancelRebookTest {
         Booking booking = booking("COMPLETED", launch(LAUNCH_DATE, 1000, "SCHEDULED", 0));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        assertEquals("This booking can no longer be cancelled", e.getMessage());
     }
 
     @Test
@@ -137,7 +139,9 @@ class BookingServiceCancelRebookTest {
     void cancelRejectsUnknownBooking() {
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> bookingService.cancelBooking(BOOKING_ID, TODAY));
+        assertEquals("Booking not found", e.getMessage());
     }
 
     // ---------- UC-09 Rebook after launch delay ----------
@@ -189,7 +193,9 @@ class BookingServiceCancelRebookTest {
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
         when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        assertEquals("This launch has been scrubbed", e.getMessage());
     }
 
     @Test
@@ -200,7 +206,9 @@ class BookingServiceCancelRebookTest {
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
         when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        assertEquals("This launch is no longer taking bookings", e.getMessage());
     }
 
     @Test
@@ -215,7 +223,9 @@ class BookingServiceCancelRebookTest {
         when(launchRepository.findById(NEW_LAUNCH_ID)).thenReturn(Optional.of(newLaunch));
         when(bookingRepository.findByLaunch(newLaunch)).thenReturn(List.of(other));
 
-        assertThrows(IllegalStateException.class, () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
+        assertTrue(e.getMessage().contains("only 50.0 kg of capacity left"));
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 }

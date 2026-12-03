@@ -160,7 +160,9 @@ class QuizServiceImplTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);
 
-        assertThrows(RuleViolationException.class, () -> quizService.submitAnswers(USER_ID, null));
+        RuleViolationException e = assertThrows(RuleViolationException.class,
+                () -> quizService.submitAnswers(USER_ID, null));
+        assertEquals("Please give a position for every event.", e.getMessage());
     }
 
     @Test
