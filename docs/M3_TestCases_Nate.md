@@ -146,11 +146,11 @@ These are things I saw while writing tests. None made a test fail; they are cand
 | Use case | Business rules | Unit tests (Mockito) | System tests (Playwright) |
 |---|---|---|---|
 | UC-05 Request Booking Quote | BR-01 to BR-07 | 23 tests: UC-05-TC-01 … TC-23 | 8 tests: UC-05-ST-01 … ST-08 |
-| UC-06 Create Payload Booking | BR-08, BR-12, BR-13, BR-15 | 10 tests: UC-06-TC-01 … TC-10 | 7 tests: UC-06-ST-01 … ST-07 |
+| UC-06 Create Payload Booking | BR-08, BR-12, BR-13, BR-15 | 10 tests: UC-06-TC-01 … TC-10 | 8 tests: UC-06-ST-01 … ST-08 |
 | UC-07 Pay Booking Balance | BR-08, BR-09, BR-15 | 6 tests: UC-07-TC-01 … TC-06 | 4 tests: UC-07-ST-01 … ST-04 |
 | UC-08 Cancel Booking | BR-10, BR-11, BR-14 | 14 tests: UC-08-TC-02 … TC-15 | 6 tests: UC-08-ST-01 … ST-06 |
 | UC-09 Rebook After Launch Delay | BR-12, BR-13, BR-14 | 6 tests: UC-09-TC-01 … TC-06 | 4 tests: UC-09-ST-01 … ST-04 |
-| UC-10 Take Apollo Timeline Quiz | BR-05 | 16 tests: UC-10-TC-01 … TC-16 | 5 tests: UC-10-ST-01 … ST-05 |
+| UC-10 Take Apollo Timeline Quiz | BR-05 | 16 tests: UC-10-TC-01 … TC-16 | 7 tests: UC-10-ST-01 … ST-07 |
 | UC-16 View and Filter Bookings | – | 2 tests: UC-16-TC-01 … TC-02 | 3 tests: UC-16-ST-01 … ST-03 |
 
 Unit tests for UC-16 (list/filter) are `BookingServiceImplTest` UC-16-TC-01/02 and appear above under UC-16.
@@ -175,6 +175,7 @@ Each class is `@Tag("system")` with a `@DisplayName`, flows are `@Nested` classe
 | UC-06-ST-05 | scrubbed launch cannot be booked (A1, BR-13) | UC-06 | `BookingSystemTest.scrubbedLaunchRefused` |
 | UC-06-ST-06 | launch that already left cannot be booked (A1, BR-13) | UC-06 | `BookingSystemTest.pastLaunchRefused` |
 | UC-06-ST-07 | payload heavier than the launch can carry is declined (A2, BR-12) | UC-06 | `BookingSystemTest.overCapacityDeclined` |
+| UC-06-ST-08 | booking with a size below 1U is refused and not saved (A3, BR-02) | UC-06 | `BookingSystemTest.invalidSizeIsNotBooked` |
 | UC-07-ST-01 | paying a pending booking marks it PAID and pays the full price | UC-07 | `PayBalanceSystemTest.payPendingBooking` |
 | UC-07-ST-02 | balance due today can still be paid on the due date (BR-08) | UC-07 | `PayBalanceSystemTest.payOnDueDate` |
 | UC-07-ST-03 | an already paid booking has no balance to pay (A1) | UC-07 | `PayBalanceSystemTest.alreadyPaidBooking` |
@@ -194,6 +195,8 @@ Each class is `@Tag("system")` with a `@DisplayName`, flows are `@Nested` classe
 | UC-10-ST-03 | visitor who is not logged in is sent to the login page (A1) | UC-10 | `QuizSystemTest.visitorIsRedirectedToLogin` |
 | UC-10-ST-04 | a perfect score takes 5% off the next quote and the quiz page says so (BR-05) | UC-10 | `QuizSystemTest.perfectScoreDiscountsQuote` |
 | UC-10-ST-05 | booking spends the discount: next quote is full price and the quiz cannot be retaken (BR-05) | UC-10 | `QuizSystemTest.bookingSpendsTheDiscount` |
+| UC-10-ST-06 | submission with an unanswered event is refused and earns nothing (A2) | UC-10 | `QuizSystemTest.missingAnswerIsRefused` |
+| UC-10-ST-07 | loyalty and quiz discounts are applied one after another (BR-04, BR-05, BR-07) | UC-10 | `QuizSystemTest.loyaltyAndQuizDiscountsStack` |
 | UC-16-ST-01 | filter shows only the named customer's bookings | UC-16 | `BookingSystemTest.filterShowsOnlyThatCustomer` |
 | UC-16-ST-02 | blank filter shows all bookings, including seeded ones (A1) | UC-16 | `BookingSystemTest.blankFilterShowsEverything` |
 | UC-16-ST-03 | filter with no match shows no bookings (A2) | UC-16 | `BookingSystemTest.filterWithNoMatchShowsNothing` |

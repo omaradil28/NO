@@ -8,26 +8,27 @@
 
 **Locators.** I find elements by ARIA role and accessible name first, then by label or text. The booking form and the quiz did not give their fields accessible names, so I added `<label>` elements to `bookings.html` and an `aria-label` to the quiz selects instead of falling back to CSS selectors.
 
-**Waiting and isolation.** There is no `Thread.sleep`; Playwright's assertions wait until the condition is true. Each test gets a fresh browser context, so no cookies are shared. The database is shared, so each test that books something uses its own unique customer name (and its own account for the quiz) and only looks at its own row. Payloads are small so launch capacity never fails a test by accident. The tests passed twice in a row, once with class and method order shuffled.
+**Waiting and isolation.** There is no `Thread.sleep`; Playwright's assertions wait until the condition is true. Each test gets a fresh browser context, so no cookies are shared. The database is shared, so each test that books something uses its own unique customer name (and its own account for the quiz) and only looks at its own row. Payloads are small so launch capacity never fails a test by accident. The full set passed twice in a row, once with class and method order shuffled.
 
-**Result.** 37 system tests, 37 passing.
+**Result.** 40 system tests, 40 passing.
 
 | Use case | System tests |
 |---|---|
 | UC-05 Request booking quote | 8 |
-| UC-06 Create payload booking | 7 |
+| UC-06 Create payload booking | 8 |
 | UC-07 Pay booking balance | 4 |
 | UC-08 Cancel booking | 6 |
 | UC-09 Rebook after launch delay | 4 |
-| UC-10 Take Apollo timeline quiz | 5 |
+| UC-10 Take Apollo timeline quiz | 7 |
 | UC-16 View and filter bookings | 3 |
 
-**Business rules.** 12 of the 15 booking rules (BR-01 to BR-15) have a system test: BR-01 to BR-05, BR-08 and BR-10 to BR-15.
+**Thread coverage.** 40 of 41 threads (98%) have a passing Playwright test. Counted by use case flow, 23 of 24 flows (96%) are covered. The one missing is UC-07 A3, paying after the due date.
+
+**Business rule coverage.** 9 of the 10 Milestone 0.2 rules (90%) have a passing system test; the missing one is the Friday discount. In the specification's numbering, 13 of the 15 booking rules are covered: BR-01 to BR-05, BR-07, BR-08 and BR-10 to BR-15.
 
 **What these tests do not cover.**
 - BR-09 (paying after the due date cancels the booking) needs the date to move forward, which a browser test cannot do. It is covered by a unit test.
 - BR-06 (Friday discount) depends on the day the test runs, because the server uses today's date. The tests adjust the expected price on Fridays, but no test can force that day. It is covered by unit tests.
-- BR-07 (applying several discounts one after another) has no system test yet. It is covered by unit tests.
 - BR-10: the startup data only allows the 10% and 30% fee tiers to be reached in a browser. The 60% and 90% tiers are covered by unit tests.
 
 ## Performance testing
