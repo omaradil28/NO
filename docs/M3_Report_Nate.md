@@ -183,3 +183,4 @@ CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU i
 | Bug | Found by | Symptom | Fix |
 |---|---|---|---|
 | Session id appears in the URL | System test UC-010-ST-003 | A visitor opening `/quiz` is redirected to `/login;jsessionid=...`, so the session id can end up in browser history or logs | Not fixed. A likely fix is to track sessions by cookie only (not tried) |
+| The bookings page lists every booking | k6 money flow | The page grows with each booking: p95 221 ms against a 10 ms median, and 983 MB sent in two minutes | Not fixed. A likely fix is to show bookings in pages or only the current customer's (not tried) |
