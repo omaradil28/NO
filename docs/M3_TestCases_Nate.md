@@ -196,7 +196,7 @@ The test cases below are derived from the use case and written against `BookingS
 |---|---|---|---|
 | UC-005 Request Booking Quote | BR-01 to BR-07 | 23 tests: UC-005-TC-001 … TC-023 | 8 tests: UC-005-ST-001 … ST-008 |
 | UC-006 Create Payload Booking | BR-08, BR-12, BR-13, BR-15 | 10 tests: UC-006-TC-001 … TC-010 | 8 tests: UC-006-ST-001 … ST-008 |
-| UC-007 Pay Booking Balance | BR-08, BR-09, BR-15 | 6 tests: UC-007-TC-001 … TC-006 | 4 tests: UC-007-ST-001 … ST-004 |
+| UC-007 Pay Booking Balance | BR-08, BR-09, BR-15 | 6 tests: UC-007-TC-001 … TC-006 | 5 tests: UC-007-ST-001 … ST-005 |
 | UC-008 Cancel Booking | BR-10, BR-11, BR-14 | 15 tests: UC-008-TC-001 … TC-015 | 6 tests: UC-008-ST-001 … ST-006 |
 | UC-009 Rebook After Launch Delay | BR-12, BR-13, BR-14 | 6 tests: UC-009-TC-001 … TC-006 | 4 tests: UC-009-ST-001 … ST-004 |
 | UC-010 Take Apollo Timeline Quiz | BR-05 | 16 tests: UC-010-TC-001 … TC-016 | 7 tests: UC-010-ST-001 … ST-007 |

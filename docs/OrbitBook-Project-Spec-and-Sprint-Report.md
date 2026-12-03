@@ -984,14 +984,13 @@ PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this br
 
 **Waiting and isolation.** There is no `Thread.sleep`; Playwright's assertions wait until the condition is true. Each test gets a fresh browser context, so no cookies are shared. The database is shared, so each test that books something uses its own unique customer name (and its own account for the quiz) and only looks at its own row. Payloads are small so launch capacity never fails a test by accident. The full set passed twice in a row, once with class and method order shuffled.
 
-**Result.** 40 system tests, 40 passing.
+**Result.** 41 system tests, 41 passing.
 
-**Thread coverage.** 40 of 41 threads (98%) have a passing Playwright test. Counted by use case flow, 23 of 24 flows (96%) are covered. The one missing is UC-007 A3, paying after the due date.
+**Thread coverage.** 41 of 41 threads (100%) have a passing Playwright test, covering all 24 flows of these use cases.
 
-**Business rule coverage.** 9 of the 10 Milestone 0.2 rules (90%) have a passing system test; the missing one is the Friday discount. In the specification's numbering, 13 of the 15 booking rules are covered: BR-01 to BR-05, BR-07, BR-08 and BR-10 to BR-15.
+**Business rule coverage.** 9 of the 10 Milestone 0.2 rules (90%) have a passing system test; the missing one is the Friday discount. In this specification's numbering the Milestone 0.2 rules are: BR1 = BR-01, BR2 = BR-08 and BR-09, BR3 = BR-10 and BR-11, BR4 = BR-02, BR5 = BR-03, BR6 = BR-14, BR7 = BR-04, BR8 = BR-12, BR9 = BR-05, BR10 = BR-06. Of the specification's 15 booking rules, 14 are covered (all except BR-06).
 
 **What these tests do not cover.**
-- BR-09 (paying after the due date cancels the booking) needs the date to move forward, which a browser test cannot do. It is covered by a unit test.
 - BR-06 (Friday discount) depends on the day the test runs, because the server uses today's date. The tests adjust the expected price on Fridays, but no test can force that day. It is covered by unit tests.
 - BR-10: the startup data only allows the 10% and 30% fee tiers to be reached in a browser. The 60% and 90% tiers are covered by unit tests.
 
@@ -1021,7 +1020,7 @@ A path is a flow of the use case in this specification. Every thread assumes the
 | UC-007-ST-002 | Main | Pending booking due today (Transporter 15) | Pay balance | "Balance paid."; PAID |
 | UC-007-ST-003 | A1 | Booking already paid | Pay balance again | "Only pending bookings have a balance to pay"; stays PAID |
 | UC-007-ST-004 | A2 | Export-controlled booking in review | Pay balance | "Compliance review must be approved before the balance can be paid"; stays PENDING |
-| UC-007-ST-005 | A3 | Pending booking past its due date | Pay balance | Booking cancelled, deposit kept, error shown |
+| UC-007-ST-005 | A3 | Pending booking; the test sets its due date to yesterday in the database | Pay balance | Booking cancelled, deposit kept, refund 0.00, error shown |
 | UC-008-ST-001 | Main | Pending booking, deposit paid | Cancel | "Booking cancelled."; refund 0.00 |
 | UC-008-ST-002 | Main | 10,000.00 booking paid, 200 days out | Cancel | Refund 8,000.00 (deposit kept) |
 | UC-008-ST-003 | Main | 10,000.00 booking paid, 100 days out | Cancel | Refund 7,000.00 (30% fee) |
@@ -1068,7 +1067,7 @@ A path is a flow of the use case in this specification. Every thread assumes the
 | BR-08 | UC-007 | UC-007-ST-002 | `PayBalanceSystemTest.payOnDueDate` | Pass |
 | None | UC-007 | UC-007-ST-003 | `PayBalanceSystemTest.alreadyPaidBooking` | Pass |
 | BR-15 | UC-007 | UC-007-ST-004 | `PayBalanceSystemTest.compliancePending` | Pass |
-| BR-09 | UC-007 | UC-007-ST-005 | Not automated: a browser cannot move the date (unit test UC-007-TC-003) | Not run |
+| BR-09 | UC-007 | UC-007-ST-005 | `PayBalanceSystemTest.paymentAfterDueDate` | Pass |
 | BR-11 | UC-008 | UC-008-ST-001 | `CancelBookingSystemTest.depositOnlyRefundsNothing` | Pass |
 | BR-10, BR-11 | UC-008 | UC-008-ST-002 | `CancelBookingSystemTest.paidInFullFarOut` | Pass |
 | BR-10 | UC-008 | UC-008-ST-003 | `CancelBookingSystemTest.paidInFullMidRange` | Pass |
