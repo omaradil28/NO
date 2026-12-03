@@ -9,6 +9,27 @@
 | Milestone 2 | Test case traceability (marked down, no comment) | Added the business rule and JUnit method to every row, and a matrix from use case to unit and system tests | `docs/M3_TestCases_Nate.md`, traceability matrix |
 | Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results. These tables belong inside the final report itself, not only in the repository | `docs/M3_TestCases_Nate.md`, to be placed in the final report |
 
+## Mutation testing: pricing, cancellation, booking and quiz services
+
+PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this branch combined with `main`.
+
+| Class | Without `MutationKillingTest` | With it |
+|---|---|---|
+| PricingServiceImpl | 30 of 30 killed (100%) | 30 of 30 (100%) |
+| CancellationServiceImpl | 22 of 23 (96%) | 22 of 23 (96%) |
+| BookingServiceImpl | 59 of 65 (91%) | 65 of 65 (100%) |
+| QuizServiceImpl | 26 of 27 (96%) | 27 of 27 (100%) |
+
+**Mutants my unit tests alone did not kill.** `MutationKillingTest`, added to `main` by the team, kills all of these.
+
+| Where | What PIT changed | What it showed |
+|---|---|---|
+| `BookingServiceImpl` lines 73, 75, 76, 78, 79 | Removed the calls that store the customer name, mass, size, export-controlled flag and hazardous flag on a new booking | The create-booking tests did not check that these request values were saved |
+| `BookingServiceImpl` line 108 | Removed setting the refund to 0 when a late payment cancels the booking | The late-payment test did not check the refund, which is already 0 on a new booking |
+| `QuizServiceImpl` line 105 | Made `findUser` return null | No test checked that the saved quiz result belongs to the user |
+
+**Equivalent mutant.** `CancellationServiceImpl` line 38 changes `refund < 0` to `refund <= 0`. The two only differ when the refund is exactly 0, and then the line sets it to 0, which it already is. No test can tell them apart.
+
 ## System testing
 
 **What I tested.** The customer flows: request a quote (UC-05), create a booking (UC-06), pay the balance (UC-07), cancel (UC-08), rebook after a delay (UC-09), the timeline quiz (UC-10), and viewing and filtering bookings (UC-16).
