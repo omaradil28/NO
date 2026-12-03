@@ -128,6 +128,22 @@ class BookingSystemTest extends SystemTestBase {
                     "Booking declined: only .* kg of capacity left on Falcon Rideshare 12"))).isVisible();
             assertThat(bookingRow(customer)).hasCount(0);
         }
+
+        @Test
+        @DisplayName("UC-06-ST-08 booking with a size below 1U is refused and not saved (A3, BR-02)")
+        void invalidSizeIsNotBooked() {
+            String customer = uniqueCustomer("Bad Size");
+            openBookings();
+            // The browser would stop a size of 0, so its limit is removed to check the server's own rule.
+            page.getByRole(AriaRole.SPINBUTTON, new Page.GetByRoleOptions().setName("Size (U):"))
+                    .evaluate("input => input.removeAttribute('min')");
+            fillBookingForm(customer, FALCON, "1", 0, "LEO");
+
+            page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Book (pay 20% deposit)")).click();
+
+            assertThat(page.getByText("Payload size must be at least 1U")).isVisible();
+            assertThat(bookingRow(customer)).hasCount(0);
+        }
     }
 
     @Nested
