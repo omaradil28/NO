@@ -148,7 +148,7 @@ These are things I saw while writing tests. None made a test fail; they are cand
 | UC-05 Request Booking Quote | BR-01 to BR-07 | 23 tests: UC-05-TC-01 … TC-23 | 8 tests: UC-05-ST-01 … ST-08 |
 | UC-06 Create Payload Booking | BR-08, BR-12, BR-13, BR-15 | 10 tests: UC-06-TC-01 … TC-10 | 8 tests: UC-06-ST-01 … ST-08 |
 | UC-07 Pay Booking Balance | BR-08, BR-09, BR-15 | 6 tests: UC-07-TC-01 … TC-06 | 4 tests: UC-07-ST-01 … ST-04 |
-| UC-08 Cancel Booking | BR-10, BR-11, BR-14 | 14 tests: UC-08-TC-02 … TC-15 | 6 tests: UC-08-ST-01 … ST-06 |
+| UC-08 Cancel Booking | BR-10, BR-11, BR-14 | 15 tests: UC-08-TC-01 … TC-15 | 6 tests: UC-08-ST-01 … ST-06 |
 | UC-09 Rebook After Launch Delay | BR-12, BR-13, BR-14 | 6 tests: UC-09-TC-01 … TC-06 | 4 tests: UC-09-ST-01 … ST-04 |
 | UC-10 Take Apollo Timeline Quiz | BR-05 | 16 tests: UC-10-TC-01 … TC-16 | 7 tests: UC-10-ST-01 … ST-07 |
 | UC-16 View and Filter Bookings | – | 2 tests: UC-16-TC-01 … TC-02 | 3 tests: UC-16-ST-01 … ST-03 |
