@@ -169,7 +169,7 @@ class BookingServiceCancelRebookTest {
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
-        assertTrue(e.getMessage().contains("delayed more than 14 days"));
+        assertEquals("Free rebooking is only allowed when the launch is delayed more than 14 days", e.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 
@@ -225,7 +225,7 @@ class BookingServiceCancelRebookTest {
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> bookingService.rebook(BOOKING_ID, NEW_LAUNCH_ID, TODAY));
-        assertTrue(e.getMessage().contains("only 50.0 kg of capacity left"));
+        assertEquals("Booking declined: only 50.0 kg of capacity left on Falcon Test", e.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 }

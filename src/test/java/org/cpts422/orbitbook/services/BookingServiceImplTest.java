@@ -261,7 +261,7 @@ class BookingServiceImplTest {
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> bookingService.createBooking("Acme", USER_ID, LAUNCH_ID, 100, 1, "LEO", false, false, false, TODAY));
-        assertTrue(e.getMessage().contains("only 50.0 kg of capacity left"));
+        assertEquals("Booking declined: only 50.0 kg of capacity left on Falcon Test", e.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 
@@ -315,7 +315,7 @@ class BookingServiceImplTest {
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> bookingService.payBalance(BOOKING_ID, TODAY));
 
-        assertTrue(e.getMessage().contains("The booking was cancelled and the deposit is kept."));
+        assertEquals("Balance was due 2026-11-11. The booking was cancelled and the deposit is kept.", e.getMessage());
         assertEquals("CANCELLED", booking.getStatus());
         assertEquals(0.0, booking.getRefundAmount(), 0.001);
         verify(bookingRepository).save(booking);
@@ -329,7 +329,7 @@ class BookingServiceImplTest {
 
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> bookingService.payBalance(BOOKING_ID, TODAY));
-        assertTrue(e.getMessage().contains("Compliance review must be approved"));
+        assertEquals("Compliance review must be approved before the balance can be paid", e.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 

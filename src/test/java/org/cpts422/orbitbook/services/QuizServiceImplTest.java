@@ -150,7 +150,7 @@ class QuizServiceImplTest {
 
         RuleViolationException e = assertThrows(RuleViolationException.class,
                 () -> quizService.submitAnswers(USER_ID, ALL_CORRECT));
-        assertTrue(e.getMessage().contains("already used your quiz discount"));
+        assertEquals("You already used your quiz discount. It can be used once per account.", e.getMessage());
         verify(quizResultRepository, never()).save(any(QuizResult.class));
     }
 

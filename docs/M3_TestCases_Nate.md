@@ -68,7 +68,7 @@ The test cases below are derived from the use case and written against `BookingS
 | UC-006-TC-006 | Unknown launch | Launch id not found | findById returns empty | 1. Call createBooking<br>2. Verify save never called | IllegalArgumentException "Launch not found" | – |
 | UC-006-TC-007 | Scrubbed launch | Cannot book a scrubbed launch (BR-13) | Launch status SCRUBBED | 1. Call createBooking | IllegalStateException "This launch has been scrubbed" | – |
 | UC-006-TC-008 | Launch today | Launch date must be in the future | Launch date = today | 1. Call createBooking | IllegalStateException "This launch is no longer taking bookings" | – |
-| UC-006-TC-009 | Over capacity | Active mass + new mass > max (BR-12); cancelled bookings ignored | Max 500; existing 300 PAID, 150 PENDING, 400 CANCELLED | 1. Call createBooking<br>2. Verify save never called | IllegalStateException "only 50.0 kg of capacity left" | new mass 100 |
+| UC-006-TC-009 | Over capacity | Active mass + new mass > max (BR-12); cancelled bookings ignored | Max 500; existing 300 PAID, 150 PENDING, 400 CANCELLED | 1. Call createBooking<br>2. Verify save never called | IllegalStateException "Booking declined: only 50.0 kg of capacity left on Falcon Test" | new mass 100 |
 | UC-006-TC-010 | Exactly fills capacity | Boundary: total equals max is allowed | Max 500; existing 400 PAID | 1. Call createBooking | Booking saved, status PENDING | new mass 100 |
 
 ## Use Case: UC-007 - Pay Booking Balance
@@ -85,8 +85,8 @@ The test cases below are derived from the use case and written against `BookingS
 |---|---|---|---|---|---|---|
 | UC-007-TC-001 | Pay on time | Full price paid; PAID | Booking PENDING, compliance NOT_REQUIRED, due in 10 days; save returns booking | 1. Call payBalance | status PAID; amountPaid = total 500,000 | – |
 | UC-007-TC-002 | Pay on due date | Boundary: due date itself is on time | Booking PENDING, compliance APPROVED, due today | 1. Call payBalance | status PAID | – |
-| UC-007-TC-003 | Pay after due date | Booking cancelled, deposit kept (BR-09) | Booking PENDING, due yesterday | 1. Call payBalance<br>2. Verify save | IllegalStateException "booking was cancelled and the deposit is kept"; status CANCELLED; refund 0; saved | – |
-| UC-007-TC-004 | Compliance pending | Cannot pay before review is approved | Booking PENDING, compliance PENDING | 1. Call payBalance<br>2. Verify save never called | IllegalStateException "Compliance review must be approved" | – |
+| UC-007-TC-003 | Pay after due date | Booking cancelled, deposit kept (BR-09) | Booking PENDING, due yesterday | 1. Call payBalance<br>2. Verify save | IllegalStateException "Balance was due 2026-11-11. The booking was cancelled and the deposit is kept."; status CANCELLED; refund 0; saved | – |
+| UC-007-TC-004 | Compliance pending | Cannot pay before review is approved | Booking PENDING, compliance PENDING | 1. Call payBalance<br>2. Verify save never called | IllegalStateException "Compliance review must be approved before the balance can be paid" | – |
 | UC-007-TC-005 | Not pending | Only PENDING bookings have a balance | Booking status PAID | 1. Call payBalance | IllegalStateException "Only pending bookings have a balance to pay" | – |
 | UC-007-TC-006 | Unknown booking | Booking id not found | findById returns empty | 1. Call payBalance | IllegalArgumentException "Booking not found" | – |
 
@@ -131,11 +131,11 @@ The test cases below are derived from the use case and written against `BookingS
 | ID | Test Case Name | Description | Preconditions (stubbing) | Test Steps | Expected Results | Test Data |
 |---|---|---|---|---|---|---|
 | UC-009-TC-001 | Free rebook | Delay > 14 days allows moving to a new launch (BR-14) | Old launch delay 15; new launch open with room | 1. Call rebook | Booking now points at the new launch; saved | – |
-| UC-009-TC-002 | Delay exactly 14 | Boundary: not eligible | Old launch delay 14 | 1. Call rebook<br>2. Verify save never called | IllegalStateException message contains "delayed more than 14 days" (full text: "Free rebooking is only allowed when the launch is delayed more than 14 days") | – |
+| UC-009-TC-002 | Delay exactly 14 | Boundary: not eligible | Old launch delay 14 | 1. Call rebook<br>2. Verify save never called | IllegalStateException "Free rebooking is only allowed when the launch is delayed more than 14 days" | – |
 | UC-009-TC-003 | Unknown new launch | New launch id not found | Old delay 20; findById empty | 1. Call rebook | IllegalArgumentException "Launch not found" | – |
 | UC-009-TC-004 | Scrubbed new launch | Replacement must not be scrubbed (BR-13) | Old delay 20; new launch SCRUBBED | 1. Call rebook | IllegalStateException "This launch has been scrubbed" | – |
 | UC-009-TC-005 | Past new launch | Replacement date must be in the future | Old delay 20; new launch date = today | 1. Call rebook | IllegalStateException "This launch is no longer taking bookings" | – |
-| UC-009-TC-006 | New launch full | Replacement needs capacity (BR-12) | Old delay 20; new launch max 150 with 100 kg booked | 1. Call rebook<br>2. Verify save never called | IllegalStateException, message contains "only 50.0 kg of capacity left" | booking mass 100 |
+| UC-009-TC-006 | New launch full | Replacement needs capacity (BR-12) | Old delay 20; new launch max 150 with 100 kg booked | 1. Call rebook<br>2. Verify save never called | IllegalStateException "Booking declined: only 50.0 kg of capacity left on Falcon Test" | booking mass 100 |
 
 ## Use Case: UC-010 - Take Apollo Timeline Quiz
 
@@ -156,7 +156,7 @@ The test cases below are derived from the use case and written against `QuizServ
 | UC-010-TC-005 | Unused discount exists | No new result saved | User found; unused perfect result exists | 1. Call submitAnswers<br>2. Verify save never called | Score 5; nothing saved | [3,5,1,4,2] |
 | UC-010-TC-006 | Null user id | Must be logged in | None | 1. Call submitAnswers | RuleViolationException "Please log in to take the quiz."; repository untouched | userId null |
 | UC-010-TC-007 | Unknown user | User not found | findById empty | 1. Call submitAnswers | RuleViolationException "Please log in to take the quiz." | userId 7 |
-| UC-010-TC-008 | Discount already spent | Once per account (BR-05) | User found; existsByUserIdAndDiscountUsedTrue true | 1. Call submitAnswers<br>2. Verify save never called | RuleViolationException message contains "already used your quiz discount" | – |
+| UC-010-TC-008 | Discount already spent | Once per account (BR-05) | User found; existsByUserIdAndDiscountUsedTrue true | 1. Call submitAnswers<br>2. Verify save never called | RuleViolationException "You already used your quiz discount. It can be used once per account." | – |
 | UC-010-TC-009 | Null answer list | Answers required | User found; discount not spent | 1. Call submitAnswers | RuleViolationException "Please give a position for every event." | null |
 | UC-010-TC-010 | Wrong number of answers | Every event needs a position | User found; discount not spent | 1. Call submitAnswers | RuleViolationException "Please give a position for every event." | [1,2,3,4] |
 | UC-010-TC-011 | hasUnusedDiscount, null user | No discount; repository untouched | None | 1. Call hasUnusedDiscount | false | null |
