@@ -11,24 +11,10 @@
 
 ## Mutation testing: pricing, cancellation, booking and quiz services
 
-PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this branch combined with `main`.
+PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this branch combined with `main`. Killed: `PricingServiceImpl` 30 of 30, `CancellationServiceImpl` 22 of 23, `BookingServiceImpl` 65 of 65, `QuizServiceImpl` 27 of 27.
 
-| Class | Without `MutationKillingTest` | With it |
-|---|---|---|
-| PricingServiceImpl | 30 of 30 killed (100%) | 30 of 30 (100%) |
-| CancellationServiceImpl | 22 of 23 (96%) | 22 of 23 (96%) |
-| BookingServiceImpl | 59 of 65 (91%) | 65 of 65 (100%) |
-| QuizServiceImpl | 26 of 27 (96%) | 27 of 27 (100%) |
-
-**Mutants my unit tests alone did not kill.** `MutationKillingTest`, added to `main` by the team, kills all of these.
-
-| Where | What PIT changed | What it showed |
-|---|---|---|
-| `BookingServiceImpl` lines 73, 75, 76, 78, 79 | Removed the calls that store the customer name, mass, size, export-controlled flag and hazardous flag on a new booking | The create-booking tests did not check that these request values were saved |
-| `BookingServiceImpl` line 108 | Removed setting the refund to 0 when a late payment cancels the booking | The late-payment test did not check the refund, which is already 0 on a new booking |
-| `QuizServiceImpl` line 105 | Made `findUser` return null | No test checked that the saved quiz result belongs to the user |
-
-**Equivalent mutant.** `CancellationServiceImpl` line 38 changes `refund < 0` to `refund <= 0`. The two only differ when the refund is exactly 0, and then the line sets it to 0, which it already is. No test can tell them apart.
+- 7 mutants survived my own unit tests (`BookingServiceImpl` lines 73, 75, 76, 78, 79 and 108, `QuizServiceImpl` line 105). The team's `MutationKillingTest` kills all of them.
+- The one survivor is equivalent: `CancellationServiceImpl` line 38 changes `refund < 0` to `refund <= 0`. They differ only when the refund is exactly 0, and then the line sets it to 0, which it already is.
 
 ## System testing
 
