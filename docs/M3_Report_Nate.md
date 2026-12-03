@@ -157,18 +157,32 @@ A path is a flow of the use case in the specification. Every thread assumes the 
 
 ## Performance testing
 
-I wrote two k6 scripts: a money flow (quote, book, pay, cancel) and a browse flow (log in, launches, bookings, quiz). Both ramp to 10 virtual users over 30 s, hold for 1 minute and ramp down over 30 s.
+**Scenarios.** Two k6 scripts, each ramping to 10 virtual users over 30 s, holding for 1 minute and ramping down over 30 s, with a 1 s pause per iteration.
+
+| Script | What one iteration does |
+|---|---|
+| `k6/money-flow.js` (money moves) | Get a quote, book (20% deposit charged), find the booking, pay the balance, cancel (refund) |
+| `k6/browse-flow.js` | Log in, list launches, list all bookings, filter by one customer, open the quiz |
 
 | Metric | Threshold | Money flow | Browse flow |
 |---|---|---|---|
 | p50 | – | 10.36 ms | 4.20 ms |
-| p95 | under 500 ms | 220.55 ms | 10.08 ms |
-| Error rate | under 1% | 0.00% | 0.00% |
+| p95 | under 500 ms | 220.55 ms (pass) | 10.08 ms (pass) |
+| Error rate | under 1% | 0.00% of 5499 requests (pass) | 0.00% of 5340 requests (pass) |
+| Checks passed | over 99% | 3055 of 3055 (pass) | 4450 of 4450 (pass) |
 | Requests per second | – | 45.3 | 44.4 |
 | App CPU (average / max) | – | 11.6% / 24.8% | 1.0% / 1.9% |
 | App memory (average / max) | – | 537 / 644 MB | 266 / 284 MB |
+| Whole machine CPU (average / max) | – | 16.3% / 51.0% | 5.8% / 17.0% |
+| Whole machine RAM used (average / max) | – | 71.3% / 72.8% | 68.7% / 69.3% |
 
-All thresholds passed. Test machine: Intel Core Ultra 9 185H, 15.5 GB RAM, Windows 11, on battery. The money flow's p95 is much higher than its median, most likely because every action redirects to the bookings page, which lists all bookings and grows during the run. Details are in `M3_Performance_Nate.md`.
+Test machine: Intel Core Ultra 9 185H (16 cores, 22 threads), 15.5 GB RAM, Windows 11, JDK 21, k6 2.4.0, on battery, with k6 on the same machine as the app. The app was restarted before each flow. Run on 2 December 2026.
+
+CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU is its share of all 22 logical cores and app memory is its working set.
+
+**What the results show.** All thresholds passed. In the money flow the 95th percentile (221 ms) is about 20 times the median (10 ms). The likely cause is the bookings page: every action redirects to `/bookings`, which lists every booking, including cancelled ones, so it grows during the run (611 bookings by the end). That is also why the money flow received 983 MB and the browse flow 22 MB. Showing bookings in pages, or only the current customer's, would fix it; that change was not made.
+
+**How to run.** Start the app with `./mvnw spring-boot:run`, then in a second terminal run `k6 run k6/money-flow.js`. Restart the app before running `k6 run k6/browse-flow.js`.
 
 ## Lessons learned
 
