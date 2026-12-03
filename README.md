@@ -38,7 +38,15 @@ When startup completes, open [http://localhost:8080](http://localhost:8080).
 The home page redirects to the bookings page.
 
 Run the Maven test phase with `.\mvnw.cmd test` on Windows or `./mvnw test` on
-macOS/Linux. There are currently no checked-in test sources.
+macOS/Linux.
+
+Run mutation testing on the service layer with PIT:
+
+```shell
+./mvnw test-compile org.pitest:pitest-maven:mutationCoverage
+```
+
+The HTML report is written to `target/pit-reports`.
 
 ## Using the application
 
