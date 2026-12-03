@@ -149,8 +149,30 @@ All thresholds passed. Test machine: Intel Core Ultra 9 185H, 15.5 GB RAM, Windo
 - One system test run had a timeout because the laptop went to standby in the middle of it. Looking at the log and the Windows event times showed it was not a bug in the app or the test.
 - Load testing found something the other tests could not: a page that works fine with a few bookings gets heavier as bookings pile up.
 
-## Bugs found
+## Bugs found and fixed
 
-| What | Found by | Symptom | Status |
+**Fixed**
+
+| Bug | Found by | Symptom | Fix |
 |---|---|---|---|
-| Session id appears in the URL | System test UC-10-ST-03 | A visitor opening `/quiz` is redirected to `/login;jsessionid=...`, so the session id can end up in browser history or logs | Observed, not fixed |
+| Booking form and quiz fields had no accessible names | Writing the Playwright tests | Screen readers, and role-based locators, could not tell the fields apart | Added `<label>` elements in `bookings.html` and an `aria-label` on each quiz list in `quiz.html` |
+
+**Found, not fixed**
+
+| Bug | Found by | Symptom | Fix |
+|---|---|---|---|
+| Session id appears in the URL | System test UC-10-ST-03 | A visitor opening `/quiz` is redirected to `/login;jsessionid=...`, so the session id can end up in browser history or logs | Not fixed. A likely fix is to track sessions by cookie only (not tried) |
+
+**Noted while writing the unit tests (no test failed, not fixed)**
+
+- `createBooking` checks the quiz discount twice, once directly and once inside `getQuote`.
+- `createBooking` sets the compliance review deadline from the system clock instead of the `today` argument, so the exact value cannot be tested.
+- Cancelling after the launch date (with a delay of 14 days or less) raises the fee method's `IllegalArgumentException` instead of a booking-level error. The page still shows the message.
+- `payBalance` would fail with a `NullPointerException` for a booking with no balance due date. The normal flow always sets one.
+- Some code comments use older rule numbers (BR2, BR6, BR8, BR9) that do not match the specification.
+
+**Rebooking: behavior the specification does not define**
+
+- Rebooking onto the current launch counts the booking's own mass against capacity.
+- The balance due date is not recalculated for the new launch.
+- Rebooking does not check that the booking is still active (also listed under known limitations in the specification).
