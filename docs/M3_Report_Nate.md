@@ -92,6 +92,7 @@ A path is a flow of the use case in the specification. Every thread assumes the 
 | BR-01, BR-02, BR-03 | UC-005 | UC-005-ST-001 | `QuoteSystemTest.plainLeoQuote` | Pass |
 | BR-02, BR-03 | UC-005 | UC-005-ST-002 | `QuoteSystemTest.sizeSurchargeAndGtoMultiplier` | Pass |
 | BR-01 | UC-005 | UC-005-ST-003 | `QuoteSystemTest.massIsRoundedUp` | Pass |
+| BR-06 | UC-005 | – | Not automated: the server uses today's date (unit test UC-005-TC-015) | Not run |
 | BR-04 | UC-005 | UC-005-ST-004 | `QuoteSystemTest.loyaltyDiscountForMaxar` | Pass |
 | None | UC-005 | UC-005-ST-005 | `QuoteSystemTest.quoteCreatesNoBooking` | Pass |
 | BR-01 | UC-005 | UC-005-ST-006 | `QuoteSystemTest.zeroMassRejected` | Pass |
