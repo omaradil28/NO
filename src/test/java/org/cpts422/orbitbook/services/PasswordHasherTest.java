@@ -84,6 +84,7 @@ class PasswordHasherTest {
                     () -> hasher.hash("secret123"));
 
             assertEquals("SHA-256 not available", e.getMessage());
+            assertInstanceOf(IllegalStateException.class, e);
             assertInstanceOf(NoSuchAlgorithmException.class, e.getCause());
         }
     }
