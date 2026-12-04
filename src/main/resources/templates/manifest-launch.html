@@ -7,7 +7,8 @@
 <body>
 <div th:replace="~{fragments/nav :: nav}"></div>
 <h1>Manifest: <span th:text="${manifest.launch.name}"></span></h1>
-<p th:if="${message}" th:text="${message}" style="color: green;"></p>
+<p th:if="${message}" th:text="${message}" role="alert" style="color: green;"></p>
+<p th:if="${error}" th:text="${error}" role="alert" style="color: red;"></p>
 
 <p>
     Date: <strong th:text="${manifest.launch.launchDate}"></strong> |

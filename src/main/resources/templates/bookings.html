@@ -5,12 +5,12 @@
     <title>OrbitBook - Bookings</title>
 </head>
 <body>
-    <div th:replace="~{fragments/nav :: nav}"></div>
+<div th:replace="~{fragments/nav :: nav}"></div>
 <h1>OrbitBook Bookings</h1>
 <p><a href="/compliance/bookings">Compliance review queue</a></p>
 
-<p th:if="${message}" th:text="${message}" style="color: green"></p>
-<p th:if="${error}" th:text="${error}" style="color: red"></p>
+<p th:if="${message}" th:text="${message}" role="alert" style="color: green"></p>
+<p th:if="${error}" th:text="${error}" role="alert" style="color: red"></p>
 
 <h2>Upcoming launches</h2>
 <table border="1">

@@ -5,6 +5,7 @@ import org.cpts422.orbitbook.entities.Launch;
 import org.cpts422.orbitbook.repositories.BookingRepository;
 import org.cpts422.orbitbook.repositories.LaunchRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName; // Added
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("CapacityCalculator (BR-12)") // Added
 class CapacityCalculatorTest {
 
     @Mock
@@ -38,6 +40,7 @@ class CapacityCalculatorTest {
     }
 
     @Test
+    @DisplayName("CAP-TC-001 Active bookings and mass used ignore cancelled") // Added
     void testActiveBookingsAndMassUsedIgnoresCancelled() {
         Booking active1 = new Booking();
         active1.setStatus("ACTIVE");
@@ -58,9 +61,11 @@ class CapacityCalculatorTest {
 
         assertEquals(2, active.size());
         assertEquals(550.0, used, 0.001);
+        verify(bookingRepository, times(2)).findByLaunchId(10L); // Added
     }
 
     @Test
+    @DisplayName("CAP-TC-002 Remaining capacity within and over limit") // Added
     void testRemainingKgWithinAndOverCapacity() {
         Booking b = new Booking();
         b.setStatus("ACTIVE");
@@ -75,6 +80,7 @@ class CapacityCalculatorTest {
     }
 
     @Test
+    @DisplayName("CAP-TC-003 Summarize all launches with capacity") // Added
     void testSummarizeAll() {
         Booking b = new Booking();
         b.setStatus("ACTIVE");
