@@ -91,7 +91,9 @@ class AuthServiceImplTest {
         when(validator.normalizeEmail("a@b.com")).thenReturn("a@b.com");
         doThrow(new AuthException("Name is required.")).when(validator).validateName("");
 
-        assertThrows(AuthException.class, () -> service.register("", "a@b.com", "pass1234"));
+        AuthException e = assertThrows(AuthException.class, () -> service.register("", "a@b.com", "pass1234"));
+
+        assertEquals("Name is required.", e.getMessage());
         verify(userRepository, never()).save(any());
     }
 
@@ -101,7 +103,9 @@ class AuthServiceImplTest {
         when(validator.normalizeEmail("bad")).thenReturn("bad");
         doThrow(new AuthException("Please enter a valid email address.")).when(validator).validateEmail("bad");
 
-        assertThrows(AuthException.class, () -> service.register("Alex", "bad", "pass1234"));
+        AuthException e = assertThrows(AuthException.class, () -> service.register("Alex", "bad", "pass1234"));
+
+        assertEquals("Please enter a valid email address.", e.getMessage());
         verify(userRepository, never()).save(any());
     }
 
@@ -111,7 +115,9 @@ class AuthServiceImplTest {
         when(validator.normalizeEmail("a@b.com")).thenReturn("a@b.com");
         doThrow(new AuthException("Password must be at least 8 characters.")).when(validator).validatePassword("x");
 
-        assertThrows(AuthException.class, () -> service.register("Alex", "a@b.com", "x"));
+        AuthException e = assertThrows(AuthException.class, () -> service.register("Alex", "a@b.com", "x"));
+
+        assertEquals("Password must be at least 8 characters.", e.getMessage());
         verify(userRepository, never()).save(any());
     }
 
@@ -161,9 +167,10 @@ class AuthServiceImplTest {
         stubLoginLookup();
         when(passwordHasher.matches("wrong", "salt:hash")).thenReturn(false);
 
-        assertThrows(AuthException.class, () -> service.login("alex@example.com", "wrong"));
+        AuthException e = assertThrows(AuthException.class, () -> service.login("alex@example.com", "wrong"));
 
-        assertEquals(4, existing.getFailedLoginAttempts());
+        assertEquals("Invalid email or password.", e.getMessage());
+        assertEquals(4,  existing.getFailedLoginAttempts());
         assertFalse(existing.isAccountLocked());
     }
 
@@ -174,9 +181,10 @@ class AuthServiceImplTest {
         stubLoginLookup();
         when(passwordHasher.matches("wrong", "salt:hash")).thenReturn(false);
 
-        assertThrows(AuthException.class, () -> service.login("alex@example.com", "wrong"));
+        AuthException e = assertThrows(AuthException.class, () -> service.login("alex@example.com", "wrong"));
 
-        assertEquals(5, existing.getFailedLoginAttempts());
+        assertEquals("Invalid email or password.", e.getMessage());
+        assertEquals(5,  existing.getFailedLoginAttempts());
         assertTrue(existing.isAccountLocked());
         verify(userRepository).save(existing);
     }

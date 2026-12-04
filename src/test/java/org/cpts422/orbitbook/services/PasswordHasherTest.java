@@ -10,6 +10,7 @@ import java.security.NoSuchAlgorithmException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -79,7 +80,11 @@ class PasswordHasherTest {
             digest.when(() -> MessageDigest.getInstance("SHA-256"))
                     .thenThrow(new NoSuchAlgorithmException("missing"));
 
-            assertThrows(IllegalStateException.class, () -> hasher.hash("secret123"));
+            PasswordHashingUnavailableException e = assertThrows(PasswordHashingUnavailableException.class,
+                    () -> hasher.hash("secret123"));
+
+            assertEquals("SHA-256 not available", e.getMessage());
+            assertInstanceOf(NoSuchAlgorithmException.class, e.getCause());
         }
     }
 }

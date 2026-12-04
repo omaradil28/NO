@@ -116,8 +116,11 @@ class MutationKillingTest {
         booking.setRefundAmount(99.0);
         when(bookingRepository.findById(11L)).thenReturn(Optional.of(booking));
 
-        assertThrows(IllegalStateException.class, () -> service.payBalance(11L, TODAY));
+        BalanceDeadlineMissedException e = assertThrows(BalanceDeadlineMissedException.class,
+                () -> service.payBalance(11L, TODAY));
 
+        assertEquals("Balance was due " + TODAY.minusDays(1)
+                + ". The booking was cancelled and the deposit is kept.", e.getMessage());
         assertEquals("CANCELLED", booking.getStatus());
         assertEquals(0.0, booking.getRefundAmount());
     }

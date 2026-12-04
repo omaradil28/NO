@@ -34,19 +34,22 @@ class CredentialValidatorTest {
     @Test
     @DisplayName("UC-01-TC-V04: validateName rejects blank")
     void nameBlank() {
-        assertThrows(AuthException.class, () -> validator.validateName("   "));
+        assertEquals("Name is required.",
+                assertThrows(AuthException.class, () -> validator.validateName("   ")).getMessage());
     }
 
     @Test
     @DisplayName("UC-01-TC-V05: validateName rejects 1 character")
     void nameTooShort() {
-        assertThrows(AuthException.class, () -> validator.validateName("A"));
+        assertEquals("Name must be between 2 and 50 characters.",
+                assertThrows(AuthException.class, () -> validator.validateName("A")).getMessage());
     }
 
     @Test
     @DisplayName("UC-01-TC-V06: validateName rejects 51 characters")
     void nameTooLong() {
-        assertThrows(AuthException.class, () -> validator.validateName("A".repeat(51)));
+        assertEquals("Name must be between 2 and 50 characters.",
+                assertThrows(AuthException.class, () -> validator.validateName("A".repeat(51))).getMessage());
     }
 
     @Test
@@ -59,7 +62,8 @@ class CredentialValidatorTest {
     @Test
     @DisplayName("UC-01-TC-V08: validateName measures the trimmed length")
     void nameTrimmedLength() {
-        assertThrows(AuthException.class, () -> validator.validateName(" A "));
+        assertEquals("Name must be between 2 and 50 characters.",
+                assertThrows(AuthException.class, () -> validator.validateName(" A ")).getMessage());
     }
 
     @Test
@@ -72,14 +76,16 @@ class CredentialValidatorTest {
     @DisplayName("UC-01-TC-V10: validateEmail rejects malformed addresses")
     void emailInvalid() {
         for (String bad : new String[]{"", "plain", "a@b", "a@b.c", "@b.com", "a b@c.com"}) {
-            assertThrows(AuthException.class, () -> validator.validateEmail(bad), bad);
+            assertEquals("Please enter a valid email address.",
+                    assertThrows(AuthException.class, () -> validator.validateEmail(bad), bad).getMessage(), bad);
         }
     }
 
     @Test
     @DisplayName("UC-01-TC-V11: validatePassword rejects null")
     void passwordNull() {
-        assertThrows(AuthException.class, () -> validator.validatePassword(null));
+        assertEquals("Password must be at least 8 characters.",
+                assertThrows(AuthException.class, () -> validator.validatePassword(null)).getMessage());
     }
 
     @Test
@@ -92,13 +98,15 @@ class CredentialValidatorTest {
     @Test
     @DisplayName("UC-01-TC-V13: validatePassword rejects a password with no digit")
     void passwordNoDigit() {
-        assertThrows(AuthException.class, () -> validator.validatePassword("abcdefgh"));
+        assertEquals("Password must contain at least one letter and one digit.",
+                assertThrows(AuthException.class, () -> validator.validatePassword("abcdefgh")).getMessage());
     }
 
     @Test
     @DisplayName("UC-01-TC-V14: validatePassword rejects a password with no letter")
     void passwordNoLetter() {
-        assertThrows(AuthException.class, () -> validator.validatePassword("12345678"));
+        assertEquals("Password must contain at least one letter and one digit.",
+                assertThrows(AuthException.class, () -> validator.validatePassword("12345678")).getMessage());
     }
 
     @Test

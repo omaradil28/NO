@@ -88,8 +88,10 @@ class ComplianceReviewServiceTest {
         Booking b = booking(ComplianceStatus.PENDING, LocalDateTime.now().minusMinutes(1));
         when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));
 
-        assertThrows(IllegalStateException.class, () -> service.approve(1L));
+        ComplianceReviewExpiredException e = assertThrows(ComplianceReviewExpiredException.class,
+                () -> service.approve(1L));
 
+        assertEquals("The compliance review deadline has passed; the booking was released", e.getMessage());
         assertEquals(ComplianceStatus.AUTO_RELEASED, b.getComplianceStatus());
         assertEquals("CANCELLED", b.getStatus());
         assertEquals(250.0, b.getRefundAmount());
@@ -102,7 +104,9 @@ class ComplianceReviewServiceTest {
     void approveNotFound() {
         when(bookingRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> service.approve(99L));
+        BookingNotFoundException e = assertThrows(BookingNotFoundException.class, () -> service.approve(99L));
+
+        assertEquals("Booking not found", e.getMessage());
         verify(bookingRepository, never()).save(any());
     }
 
@@ -112,7 +116,10 @@ class ComplianceReviewServiceTest {
         when(bookingRepository.findById(1L))
                 .thenReturn(Optional.of(booking(ComplianceStatus.APPROVED, null)));
 
-        assertThrows(IllegalStateException.class, () -> service.approve(1L));
+        ComplianceReviewNotPendingException e = assertThrows(ComplianceReviewNotPendingException.class,
+                () -> service.approve(1L));
+
+        assertEquals("This booking does not have a pending compliance review", e.getMessage());
         verify(bookingRepository, never()).save(any());
     }
 
@@ -139,8 +146,10 @@ class ComplianceReviewServiceTest {
         Booking b = booking(ComplianceStatus.PENDING, LocalDateTime.now().minusSeconds(5));
         when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));
 
-        assertThrows(IllegalStateException.class, () -> service.reject(1L));
+        ComplianceReviewExpiredException e = assertThrows(ComplianceReviewExpiredException.class,
+                () -> service.reject(1L));
 
+        assertEquals("The compliance review deadline has passed; the booking was released", e.getMessage());
         assertEquals(ComplianceStatus.AUTO_RELEASED, b.getComplianceStatus());
         verify(bookingRepository).save(b);
     }
@@ -150,7 +159,9 @@ class ComplianceReviewServiceTest {
     void rejectNotFound() {
         when(bookingRepository.findById(5L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> service.reject(5L));
+        BookingNotFoundException e = assertThrows(BookingNotFoundException.class, () -> service.reject(5L));
+
+        assertEquals("Booking not found", e.getMessage());
     }
 
     @Test
@@ -159,7 +170,10 @@ class ComplianceReviewServiceTest {
         when(bookingRepository.findById(1L))
                 .thenReturn(Optional.of(booking(ComplianceStatus.NOT_REQUIRED, null)));
 
-        assertThrows(IllegalStateException.class, () -> service.reject(1L));
+        ComplianceReviewNotPendingException e = assertThrows(ComplianceReviewNotPendingException.class,
+                () -> service.reject(1L));
+
+        assertEquals("This booking does not have a pending compliance review", e.getMessage());
     }
 
     // ---------- releaseExpiredReviews ----------
@@ -199,6 +213,9 @@ class ComplianceReviewServiceTest {
         when(bookingRepository.findByComplianceStatusAndComplianceReviewDeadlineLessThanEqual(
                 ComplianceStatus.PENDING, now)).thenReturn(Arrays.asList((Booking) null));
 
-        assertThrows(IllegalStateException.class, () -> service.releaseExpiredReviews(now));
+        InvalidBookingRecordException e = assertThrows(InvalidBookingRecordException.class,
+                () -> service.releaseExpiredReviews(now));
+
+        assertEquals("Compliance review query returned an empty booking record", e.getMessage());
     }
 }

@@ -26,7 +26,7 @@ public class ComplianceReviewService {
         Booking booking = findPendingBooking(bookingId);
         releaseIfExpired(booking, LocalDateTime.now());
         if (booking.getComplianceStatus() != ComplianceStatus.PENDING) {
-            throw new IllegalStateException("The compliance review deadline has passed; the booking was released");
+            throw new ComplianceReviewExpiredException();
         }
         booking.setComplianceStatus(ComplianceStatus.APPROVED);
         booking.setComplianceReviewDeadline(null);
@@ -37,7 +37,7 @@ public class ComplianceReviewService {
         Booking booking = findPendingBooking(bookingId);
         releaseIfExpired(booking, LocalDateTime.now());
         if (booking.getComplianceStatus() != ComplianceStatus.PENDING) {
-            throw new IllegalStateException("The compliance review deadline has passed; the booking was released");
+            throw new ComplianceReviewExpiredException();
         }
         releaseBooking(booking, ComplianceStatus.REJECTED);
         return bookingRepository.save(booking);
@@ -49,7 +49,7 @@ public class ComplianceReviewService {
                         ComplianceStatus.PENDING, now);
         for (Booking booking : expired) {
             if (booking == null) {
-                throw new IllegalStateException("Compliance review query returned an empty booking record");
+                throw new InvalidBookingRecordException();
             }
             releaseBooking(booking, ComplianceStatus.AUTO_RELEASED);
             bookingRepository.save(booking);
@@ -75,9 +75,9 @@ public class ComplianceReviewService {
     @NonNull
     private Booking findPendingBooking(@NonNull Long bookingId) {
         Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
+                .orElseThrow(BookingNotFoundException::new);
         if (booking.getComplianceStatus() != ComplianceStatus.PENDING) {
-            throw new IllegalStateException("This booking does not have a pending compliance review");
+            throw new ComplianceReviewNotPendingException();
         }
         return booking;
     }

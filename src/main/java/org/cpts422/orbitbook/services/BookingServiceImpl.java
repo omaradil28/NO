@@ -107,8 +107,7 @@ public class BookingServiceImpl implements BookingService {
             booking.setStatus("CANCELLED");
             booking.setRefundAmount(0);
             bookingRepository.save(booking);
-            throw new IllegalStateException("Balance was due " + booking.getBalanceDueDate()
-                    + ". The booking was cancelled and the deposit is kept.");
+            throw new BalanceDeadlineMissedException(booking.getBalanceDueDate());
         }
         booking.setAmountPaid(booking.getTotalPrice());
         booking.setStatus("PAID");

@@ -48,7 +48,9 @@ class RoleGuardTest {
     void requireLoggedInUnknownId() {
         when(userRepository.findById(7L)).thenReturn(Optional.empty());
 
-        assertThrows(AuthException.class, () -> guard.requireLoggedIn(7L));
+        AuthException e = assertThrows(AuthException.class, () -> guard.requireLoggedIn(7L));
+
+        assertEquals("Please log in first.", e.getMessage());
     }
 
     @Test
@@ -94,12 +96,16 @@ class RoleGuardTest {
     void requireManagerRejectsCustomer() {
         when(userRepository.findById(7L)).thenReturn(Optional.of(user(UserRole.CUSTOMER)));
 
-        assertThrows(AuthException.class, () -> guard.requireManager(7L));
+        AuthException e = assertThrows(AuthException.class, () -> guard.requireManager(7L));
+
+        assertEquals("Access denied: this action is only for LAUNCH_MANIFEST_MANAGER.", e.getMessage());
     }
 
     @Test
     @DisplayName("UC-12-TC-RG-03: requireManager rejects a missing login")
     void requireManagerRejectsAnonymous() {
-        assertThrows(AuthException.class, () -> guard.requireManager(null));
+        AuthException e = assertThrows(AuthException.class, () -> guard.requireManager(null));
+
+        assertEquals("Please log in first.", e.getMessage());
     }
 }

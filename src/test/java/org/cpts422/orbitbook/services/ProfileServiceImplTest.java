@@ -113,7 +113,9 @@ class ProfileServiceImplTest {
     void updateProfileUnknownUser() {
         when(userRepository.findById(9L)).thenReturn(Optional.empty());
 
-        assertThrows(AuthException.class, () -> service.updateProfile(9L, "Alex", "a@b.com"));
+        AuthException e = assertThrows(AuthException.class, () -> service.updateProfile(9L, "Alex", "a@b.com"));
+
+        assertEquals("User not found.", e.getMessage());
     }
 
     @Test
@@ -123,7 +125,9 @@ class ProfileServiceImplTest {
         when(validator.normalizeEmail("a@b.com")).thenReturn("a@b.com");
         doThrow(new AuthException("Name is required.")).when(validator).validateName("");
 
-        assertThrows(AuthException.class, () -> service.updateProfile(1L, "", "a@b.com"));
+        AuthException e = assertThrows(AuthException.class, () -> service.updateProfile(1L, "", "a@b.com"));
+
+        assertEquals("Name is required.", e.getMessage());
         verify(userRepository, never()).save(any());
     }
 
@@ -134,7 +138,9 @@ class ProfileServiceImplTest {
         when(validator.normalizeEmail("bad")).thenReturn("bad");
         doThrow(new AuthException("Please enter a valid email address.")).when(validator).validateEmail("bad");
 
-        assertThrows(AuthException.class, () -> service.updateProfile(1L, "Alex", "bad"));
+        AuthException e = assertThrows(AuthException.class, () -> service.updateProfile(1L, "Alex", "bad"));
+
+        assertEquals("Please enter a valid email address.", e.getMessage());
         verify(userRepository, never()).save(any());
     }
 
@@ -175,8 +181,9 @@ class ProfileServiceImplTest {
         when(passwordHasher.matches("old12345", "salt:oldhash")).thenReturn(true);
         doThrow(new AuthException("Password must be at least 8 characters.")).when(validator).validatePassword("x");
 
-        assertThrows(AuthException.class, () -> service.changePassword(1L, "old12345", "x"));
+        AuthException e = assertThrows(AuthException.class, () -> service.changePassword(1L, "old12345", "x"));
 
+        assertEquals("Password must be at least 8 characters.", e.getMessage());
         assertEquals("salt:oldhash", user.getPasswordHash());
         verify(userRepository, never()).save(any());
     }

@@ -44,7 +44,7 @@ public class PasswordHasher {
             sha256.update(salt);
             return sha256.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
+            throw new PasswordHashingUnavailableException(e);
         }
     }
 
