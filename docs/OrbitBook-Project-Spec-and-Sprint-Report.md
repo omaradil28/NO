@@ -1211,7 +1211,7 @@ The test cases below are derived from the use case and written against `BookingS
 |---|---|---|---|---|---|---|
 | UC-007-TC-001 | Pay on time | Full price paid; PAID | Booking PENDING, compliance NOT_REQUIRED, due in 10 days; save returns booking | 1. Call payBalance | status PAID; amountPaid = total 500,000 | – |
 | UC-007-TC-002 | Pay on due date | Boundary: due date itself is on time | Booking PENDING, compliance APPROVED, due today | 1. Call payBalance | status PAID | – |
-| UC-007-TC-003 | Pay after due date | Booking cancelled, deposit kept (BR-09) | Booking PENDING, due yesterday | 1. Call payBalance<br>2. Verify save | IllegalStateException "Balance was due 2026-11-11. The booking was cancelled and the deposit is kept."; status CANCELLED; refund 0; saved | – |
+| UC-007-TC-003 | Pay after due date | Booking cancelled, deposit kept (BR-09) | Booking PENDING, due yesterday | 1. Call payBalance<br>2. Verify save | BalanceDeadlineMissedException "Balance was due 2026-11-11. The booking was cancelled and the deposit is kept."; status CANCELLED; refund 0; saved | – |
 | UC-007-TC-004 | Compliance pending | Cannot pay before review is approved | Booking PENDING, compliance PENDING | 1. Call payBalance<br>2. Verify save never called | IllegalStateException "Compliance review must be approved before the balance can be paid" | – |
 | UC-007-TC-005 | Not pending | Only PENDING bookings have a balance | Booking status PAID | 1. Call payBalance | IllegalStateException "Only pending bookings have a balance to pay" | – |
 | UC-007-TC-006 | Unknown booking | Booking id not found | findById returns empty | 1. Call payBalance | IllegalArgumentException "Booking not found" | – |
@@ -1411,8 +1411,8 @@ The test cases below are derived from the use case and written against `BookingS
 | Class | Tests | Branches covered | Lines missed | Highest method Cxty |
 |---|---|---|---|---|
 | PricingServiceImpl | 21 | 18/18 | 0 | 5 (applyDiscounts) |
-| CancellationServiceImpl | 17 | 12/12 | 0 | 5 (getCancellationFeeRate) |
-| BookingServiceImpl | 31 (20 + 11) | 32/32 | 0 | 4 (createBooking, payBalance, cancelBooking) |
+| CancellationServiceImpl | 17 | 10/10 | 0 | 5 (getCancellationFeeRate) |
+| BookingServiceImpl | 31 (20 + 11) | 32/32 | 0 | 4 (createBooking, checkCapacity, payBalance, cancelBooking) |
 | QuizServiceImpl | 16 | 22/22 | 0 | 4 (countCorrect) |
 
 ### Coverage and Complexity — Omar Adil
@@ -1560,10 +1560,10 @@ Unit tests for UC-016 (list/filter) are `BookingServiceImplTest` UC-016-TC-001/0
 
 ## Mutation testing: pricing, cancellation, booking and quiz services
 
-PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this branch combined with `main`. Killed: `PricingServiceImpl` 30 of 30, `CancellationServiceImpl` 22 of 23, `BookingServiceImpl` 65 of 65, `QuizServiceImpl` 27 of 27.
+PIT 1.15.8 with the team's setup in `pom.xml`, run on 3 December 2026 on `main`. Killed: `PricingServiceImpl` 30 of 30, `CancellationServiceImpl` 21 of 21, `BookingServiceImpl` 65 of 65, `QuizServiceImpl` 27 of 27.
 
-- Without the team's `MutationKillingTest`, 8 mutants survive in these classes. That file kills 7 of them (`BookingServiceImpl` lines 73, 75, 76, 78, 79 and 108, `QuizServiceImpl` line 105).
-- The 8th is equivalent: `CancellationServiceImpl` line 38 changes `refund < 0` to `refund <= 0`. They differ only when the refund is exactly 0, and then the line sets it to 0, which it already is.
+- Without the team's `MutationKillingTest`, 7 mutants survive in these classes. That file kills all 7 (`BookingServiceImpl` lines 73, 75, 76, 78, 79 and 108, `QuizServiceImpl` line 105).
+- An earlier run also had one equivalent mutant: `CancellationServiceImpl` line 38 changed `refund < 0` to `refund <= 0`. They differ only when the refund is exactly 0, and then the line set it to 0, which it already was. Rewriting the check as `Math.max(0, amountPaid - amountKept)` removed that mutant.
 
 ### Mutation Testing — Account and Launch Services (Omar Adil)
 
@@ -1585,7 +1585,7 @@ Run on 3 December 2026 on `main` after merging my branch. All mutants in these t
 
 **Locators.** I find elements by ARIA role and accessible name first, then by label or text. The booking form and the quiz did not give their fields accessible names, so I added `<label>` elements to `bookings.html` and an `aria-label` to the quiz selects instead of falling back to CSS selectors.
 
-**Waiting and isolation.** There is no `Thread.sleep`; Playwright's assertions wait until the condition is true. Each test gets a fresh browser context, so no cookies are shared. The database is shared, so each test that books something uses its own unique customer name (and its own account for the quiz) and only looks at its own row. Payloads are small so launch capacity never fails a test by accident. The full set passed twice in a row, once with class and method order shuffled.
+**Waiting and isolation.** There is no `Thread.sleep`; Playwright's assertions wait until the condition is true. Each test gets a fresh browser context, so no cookies are shared. Each test class starts with a freshly started application. Tests inside a class share its database, so each test that books something uses its own unique customer name (and its own account for the quiz) and only looks at its own row. Payloads are small so launch capacity never fails a test by accident. The full set passed twice in a row, once with class and method order shuffled.
 
 **Result.** 41 system tests, 41 passing.
 
