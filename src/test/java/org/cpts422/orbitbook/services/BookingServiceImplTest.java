@@ -312,7 +312,7 @@ class BookingServiceImplTest {
         Booking booking = bookingToPay("PENDING", ComplianceStatus.NOT_REQUIRED, TODAY.minusDays(1));
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
 
-        IllegalStateException e = assertThrows(IllegalStateException.class,
+        BalanceDeadlineMissedException e = assertThrows(BalanceDeadlineMissedException.class,
                 () -> bookingService.payBalance(BOOKING_ID, TODAY));
 
         assertEquals("Balance was due 2026-11-11. The booking was cancelled and the deposit is kept.", e.getMessage());
