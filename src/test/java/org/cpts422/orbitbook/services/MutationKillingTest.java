@@ -24,6 +24,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -121,6 +122,7 @@ class MutationKillingTest {
 
         assertEquals("Balance was due " + TODAY.minusDays(1)
                 + ". The booking was cancelled and the deposit is kept.", e.getMessage());
+        assertInstanceOf(IllegalStateException.class, e);
         assertEquals("CANCELLED", booking.getStatus());
         assertEquals(0.0, booking.getRefundAmount());
     }

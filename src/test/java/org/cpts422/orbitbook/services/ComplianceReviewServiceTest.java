@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -92,6 +93,7 @@ class ComplianceReviewServiceTest {
                 () -> service.approve(1L));
 
         assertEquals("The compliance review deadline has passed; the booking was released", e.getMessage());
+        assertInstanceOf(IllegalStateException.class, e);
         assertEquals(ComplianceStatus.AUTO_RELEASED, b.getComplianceStatus());
         assertEquals("CANCELLED", b.getStatus());
         assertEquals(250.0, b.getRefundAmount());
@@ -107,6 +109,7 @@ class ComplianceReviewServiceTest {
         BookingNotFoundException e = assertThrows(BookingNotFoundException.class, () -> service.approve(99L));
 
         assertEquals("Booking not found", e.getMessage());
+        assertInstanceOf(IllegalArgumentException.class, e);
         verify(bookingRepository, never()).save(any());
     }
 
@@ -120,6 +123,7 @@ class ComplianceReviewServiceTest {
                 () -> service.approve(1L));
 
         assertEquals("This booking does not have a pending compliance review", e.getMessage());
+        assertInstanceOf(IllegalStateException.class, e);
         verify(bookingRepository, never()).save(any());
     }
 
@@ -217,5 +221,6 @@ class ComplianceReviewServiceTest {
                 () -> service.releaseExpiredReviews(now));
 
         assertEquals("Compliance review query returned an empty booking record", e.getMessage());
+        assertInstanceOf(IllegalStateException.class, e);
     }
 }
