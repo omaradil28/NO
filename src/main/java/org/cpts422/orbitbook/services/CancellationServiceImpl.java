@@ -34,10 +34,7 @@ public class CancellationServiceImpl implements CancellationService {
         // BR2: the 20% deposit is never refunded, so we always keep at least that much
         double deposit = totalPrice * DEPOSIT_RATE;
         double amountKept = Math.max(cancellationFee, deposit);
-        double refund = amountPaid - amountKept;
-        if (refund < 0) {
-            refund = 0;
-        }
+        double refund = Math.max(0, amountPaid - amountKept);
         return Math.round(refund * 100) / 100.0;
     }
 }

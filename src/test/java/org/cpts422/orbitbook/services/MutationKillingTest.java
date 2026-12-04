@@ -40,8 +40,8 @@ import static org.mockito.Mockito.when;
 /**
  * Tests added specifically to kill the mutants that survived the first PIT run
  * over the service layer. Each test names the mutant it targets.
- * Note: CancellationServiceImpl line 38 (refund < 0 changed to refund <= 0) is an
- * equivalent mutant (a refund of exactly 0 is set to 0 either way), so it has no test.
+ * Note: CancellationServiceImpl's old "if (refund < 0) refund = 0" check produced an
+ * equivalent mutant (refund <= 0 behaves identically), so it was rewritten as Math.max(0, ...).
  */
 @ExtendWith(MockitoExtension.class)
 class MutationKillingTest {
@@ -211,5 +211,18 @@ class MutationKillingTest {
         assertNotEquals(first[0], second[0]);
         assertNotEquals(first[1], second[1]);
         assertFalse(hasher.matches("samePassword1", first[0] + ":" + second[1]));
+    }
+
+    @Test
+    @DisplayName("Kills CancellationServiceImpl:38 refund boundary: a refund of exactly 0 and a negative refund both return 0")
+    void refundIsZeroAtAndBelowTheDepositBoundary() {
+        CancellationServiceImpl service = new CancellationServiceImpl();
+
+        // fee 10% of 200 = 20, deposit 20% of 1000 = 200, so amount kept equals amount paid
+        assertEquals(0.0, service.calculateRefund(1000, 200, 200, 0));
+        // amount paid is below the deposit, so the raw refund is negative
+        assertEquals(0.0, service.calculateRefund(1000, 100, 200, 0));
+        // one dollar above the deposit refunds that dollar
+        assertEquals(1.0, service.calculateRefund(1000, 201, 200, 0));
     }
 }

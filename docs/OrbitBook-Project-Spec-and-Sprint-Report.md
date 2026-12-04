@@ -24,7 +24,7 @@
 | 1.1 | 12 November 2026 | Milestone 1 contributions update | Added commit-by-commit evidence of Maximus's Milestone 1 contributions to Appendix A and the sprint report. |
 | 1.2 | 12 November 2026 | Milestone 2 | Added Maximus's Milestone 2 unit-test suite, JaCoCo setup, and `PasswordHasher` fix to Appendix A and the sprint report. |
 | 1.3 | 12 November 2026 | Milestone 2 | Added Nathaniel's Milestone 2 Sprint 2 entry: unit tests for the pricing, cancellation, booking, and quiz services. |
-
+| 1.4 | 3 December 2026 | Milestone 3 | Added Maximus's Milestone 3 mutation testing, CI workflow, and typed-exception changes to Appendix A and the sprint report. |
 # Table of Contents
 
 - Introduction
@@ -38,13 +38,14 @@
 - Data and Application Design
 - Acceptance Checks
 - Known Product Limitations
-- Appendix A — Maximus Upton Detailed Contribution (Milestone 1 and Milestone 2)
+- Appendix A — Maximus Upton Detailed Contribution (Milestone 1, Milestone 2, and Milestone 3)
 - Appendix B — Omar Adil Contribution
 - Appendix C — Nathaniel Gaines Detailed Contribution
 - Glossary
 - Sprint Report
   - Sprint 1 (Milestone 1)
   - Sprint 2 (Milestone 2)
+  - Sprint 3 (Milestone 3)
 
 # Introduction
 
@@ -846,6 +847,77 @@ Supporting configuration and setup changes:
 | 12 Nov 2026 | `0699c68` | Unit tests, JaCoCo plugin, `PasswordHasher` fix |
 | 12 Nov 2026 | `0b4e900` | Moved tests into the `services` package |
 
+## Milestone 3: mutation testing, CI, and typed exceptions
+
+For Milestone 3 I added mutation testing to the build, set up continuous
+integration, and replaced generic exceptions with typed ones in the services
+my tests cover.
+
+**Mutation testing.** I added the PIT Maven plugin (`pitest-maven` 1.15.8 with
+`pitest-junit5-plugin` 1.2.1) to `pom.xml`, targeting the
+`org.cpts422.orbitbook.services` package and writing HTML and XML reports to
+`target/pit-reports`. The README now documents the command
+`./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`. I wrote
+`MutationKillingTest`, eight tests that each kill a specific surviving mutant
+found in the PIT report:
+
+| Mutant killed | Test checks |
+|---|---|
+| `BookingServiceImpl:73,75,76,78,79` removed setters | A created booking keeps its customer name, mass, size units, export-controlled flag, and hazardous-material flag |
+| `BookingServiceImpl:108` removed `setRefundAmount(0)` | A late balance payment cancels the booking with a zero refund |
+| `QuizServiceImpl:105` `findUser` returning null | The saved quiz result belongs to the user |
+| `ManifestServiceImpl:133` boundary | Mass used exactly equal to the maximum is not over capacity |
+| `LaunchStatusServiceImpl:79` (`days < 1`) | A 1-day delay is valid |
+| `LaunchStatusServiceImpl:79` (`days > 365`) | A 365-day delay is valid |
+| `PasswordHasher:44` removed `MessageDigest.update` | The salt changes the hash |
+
+I then ran PIT on the whole `services` package. It generated 303 mutations and
+killed 302 (99%); the one survivor was a changed conditional boundary on
+`if (refund < 0)` in `CancellationServiceImpl.calculateRefund` (line 38). It is
+an equivalent mutant: `refund <= 0` gives the same result, because a refund of
+exactly 0 is set to 0 either way, so no test can kill it. I rewrote the check
+as `Math.max(0, amountPaid - amountKept)`, which behaves identically and has no
+such mutant, and added a test that checks a refund of exactly 0, a negative
+refund, and a refund one dollar above the deposit.
+
+| Mutation run | Mutations | Killed | Survived | Test strength |
+|---|---|---|---|---|
+| Before the `CancellationServiceImpl` change | 303 | 302 (99%) | 1 | 99% |
+| After the `CancellationServiceImpl` change | 301 | 301 (100%) | 0 | 100% |
+
+Both runs had 100% line coverage of the mutated classes (484 of 484 lines in
+the first run).
+**Continuous integration.** I created a GitHub Actions workflow
+(`.github/workflows/ci.yml`) that runs on pushes and pull requests to `main`.
+It first used a Python template, so I added a `requirements.txt` documenting
+that the project is Java/Maven and has no pip dependencies. A Copilot coding
+agent task I started then switched the workflow to JDK 17 (Temurin) running
+`./mvnw test`, and I merged it as pull request #4.
+
+**Typed exceptions.** Following the Milestone 2 feedback on broad exception
+assertions, I replaced generic `IllegalStateException` and
+`IllegalArgumentException` throws with dedicated exception types in
+`BookingServiceImpl` (`BalanceDeadlineMissedException`),
+`ComplianceReviewService` (`ComplianceReviewExpiredException`,
+`ComplianceReviewNotPendingException`, `InvalidBookingRecordException`,
+`BookingNotFoundException`), and `PasswordHasher`
+(`PasswordHashingUnavailableException`). I updated `AuthServiceImplTest`,
+`ComplianceReviewServiceTest`, `CredentialValidatorTest`,
+`MutationKillingTest`, `PasswordHasherTest`, `ProfileServiceImplTest`, and
+`RoleGuardTest` to assert the exact exception type and message.
+
+| Date | Commit | Contribution |
+|---|---|---|
+| 2 Dec 2026 | `504dd96` | Created the `ci.yml` GitHub Actions workflow |
+| 2 Dec 2026 | `c7d3ff5` | Added `requirements.txt` |
+| 2 Dec 2026 | `9d3df0c` | PIT plugin, `MutationKillingTest`, README mutation-testing command |
+| 3 Dec 2026 | `c9abba6` | CI switched to JDK 17 and `./mvnw test` (merged as PR #4, `d127f0f`) |
+| 3 Dec 2026 | `177027e` | Typed exceptions and exact-exception test assertions |
+| 3 Dec 2026 | Uncommitted | `CancellationServiceImpl` refund clamp rewritten as `Math.max`, refund boundary test added, second PIT run |
+
+Totals for these commits: 5 commits (plus 3 merge commits and 1 empty planning
+commit from the CI pull request) touching 16 file changes.
+
 # Appendix B: Omars Contribution
 
 The following features, files, and workflows were added to complete user account management, launch browsing, and launch manifest administrative controls:
@@ -1453,8 +1525,8 @@ CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU i
 # Sprint Report
 
 Commit history is evidence of committed work, not a complete measure of
-individual effort. Sprint 1 corresponds to Milestone 1 and Sprint 2 to
-Milestone 2.
+individual effort. Sprint 1 corresponds to Milestone 1, Sprint 2 to
+Milestone 2, and Sprint 3 to Milestone 3.
 
 ## Sprint 1 (Milestone 1)
 
@@ -1586,3 +1658,35 @@ All tests use JUnit 5 and Mockito (`@Mock`, `@InjectMocks`) without `@SpringBoot
 **Observations from writing the tests (no test failed):**
 - Isolated all service and utility logic from persistence dependencies using Mockito stubs so tests execute deterministically without a live database.
 - Verified full-package coverage metrics via `./mvnw clean test jacoco:report` to ensure accurate branch and cyclomatic complexity reporting across all service classes.
+
+## Sprint 3 (Milestone 3)
+
+**Reporting date:** 3 December 2026
+**Evidence:** Repository commit history from 28 November 2026 through 3
+December 2026.
+
+### Sprint 3 role and task assignments
+
+- **Maximus Upton — mutation testing, CI, and exceptions:** Add mutation
+  testing to the service layer, set up continuous integration, and replace
+  generic exceptions with typed ones in the services covered by my tests.
+
+### Sprint 3 contributions and status — Maximus Upton
+
+| Task | Status | Evidence |
+|---|---|---|
+| Add PIT mutation testing to the Maven build and document the command | Done | `pom.xml`, `README.md`, commit `9d3df0c` |
+| Write tests that kill surviving mutants in booking, quiz, manifest, launch status, and password hashing | Done | `MutationKillingTest` (7 cases), commit `9d3df0c` |
+| Run PIT on the service layer and address the surviving mutant (`CancellationServiceImpl:38`, equivalent mutant) | Done | `Math.max` rewrite, refund boundary test in `MutationKillingTest` (8 cases) |
+| Create the CI workflow | Done | `.github/workflows/ci.yml`, commit `504dd96` |
+| Document that the project has no pip dependencies | Done | `requirements.txt`, commit `c7d3ff5` |
+| Switch CI to JDK 17 and `./mvnw test` | Done | Commit `c9abba6`, merged as PR #4 (`d127f0f`) |
+| Replace generic exceptions with typed exceptions and assert exact types and messages in tests | Done | Commit `177027e` |
+| Update specification and sprint report for Milestone 3 | Done | Appendix A, revision 1.4 |
+
+**Result:** PIT reports 301 mutations generated and 301 killed (100% mutation
+score, 100% test strength, 100% line coverage of the mutated classes) after
+the final run; the first run killed 302 of 303 (99%). The report is generated at `target/pit-reports` with
+`./mvnw test-compile org.pitest:pitest-maven:mutationCoverage`, and CI runs
+`./mvnw test` on every push and pull request to `main`. This report does not
+record a passing CI run.
