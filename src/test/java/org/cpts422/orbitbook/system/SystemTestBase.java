@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.annotation.DirtiesContext;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -30,12 +31,15 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
  * port (in-memory H2, seeded by InitialSetup and ManagerSetup), starts one browser per test
  * class and gives every test a fresh browser context, so no cookies or sessions are shared.
  *
- * The database is shared by all system test classes. To keep the tests independent, every
- * test creates its own customer with a unique name and only looks at that customer's row,
- * and every test books small payloads so launch capacity is never the thing that fails.
+ * Each test class starts with a freshly started application and sample data
+ * (@DirtiesContext), so a class that changes a launch cannot break another class.
+ * Tests inside one class share that database. To keep them independent, every test creates
+ * its own customer with a unique name and only looks at that customer's row, and books
+ * small payloads so launch capacity is never the thing that fails.
  */
 @Tag("system")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 abstract class SystemTestBase {
 
     // Column positions in the bookings table (see bookings.html).
