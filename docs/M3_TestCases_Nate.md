@@ -85,7 +85,7 @@ The test cases below are derived from the use case and written against `BookingS
 |---|---|---|---|---|---|---|
 | UC-007-TC-001 | Pay on time | Full price paid; PAID | Booking PENDING, compliance NOT_REQUIRED, due in 10 days; save returns booking | 1. Call payBalance | status PAID; amountPaid = total 500,000 | – |
 | UC-007-TC-002 | Pay on due date | Boundary: due date itself is on time | Booking PENDING, compliance APPROVED, due today | 1. Call payBalance | status PAID | – |
-| UC-007-TC-003 | Pay after due date | Booking cancelled, deposit kept (BR-09) | Booking PENDING, due yesterday | 1. Call payBalance<br>2. Verify save | IllegalStateException "Balance was due 2026-11-11. The booking was cancelled and the deposit is kept."; status CANCELLED; refund 0; saved | – |
+| UC-007-TC-003 | Pay after due date | Booking cancelled, deposit kept (BR-09) | Booking PENDING, due yesterday | 1. Call payBalance<br>2. Verify save | BalanceDeadlineMissedException "Balance was due 2026-11-11. The booking was cancelled and the deposit is kept."; status CANCELLED; refund 0; saved | – |
 | UC-007-TC-004 | Compliance pending | Cannot pay before review is approved | Booking PENDING, compliance PENDING | 1. Call payBalance<br>2. Verify save never called | IllegalStateException "Compliance review must be approved before the balance can be paid" | – |
 | UC-007-TC-005 | Not pending | Only PENDING bookings have a balance | Booking status PAID | 1. Call payBalance | IllegalStateException "Only pending bookings have a balance to pay" | – |
 | UC-007-TC-006 | Unknown booking | Booking id not found | findById returns empty | 1. Call payBalance | IllegalArgumentException "Booking not found" | – |
@@ -186,8 +186,8 @@ The test cases below are derived from the use case and written against `BookingS
 | Class | Tests | Branches covered | Lines missed | Highest method Cxty |
 |---|---|---|---|---|
 | PricingServiceImpl | 21 | 18/18 | 0 | 5 (applyDiscounts) |
-| CancellationServiceImpl | 17 | 12/12 | 0 | 5 (getCancellationFeeRate) |
-| BookingServiceImpl | 31 (20 + 11) | 32/32 | 0 | 4 (createBooking, payBalance, cancelBooking) |
+| CancellationServiceImpl | 17 | 10/10 | 0 | 5 (getCancellationFeeRate) |
+| BookingServiceImpl | 31 (20 + 11) | 32/32 | 0 | 4 (createBooking, checkCapacity, payBalance, cancelBooking) |
 | QuizServiceImpl | 16 | 22/22 | 0 | 4 (countCorrect) |
 
 ## Traceability matrix (use case → unit tests → system tests)
