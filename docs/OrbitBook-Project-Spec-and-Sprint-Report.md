@@ -25,6 +25,8 @@
 | 1.2 | 12 November 2026 | Milestone 2 | Added Maximus's Milestone 2 unit-test suite, JaCoCo setup, and `PasswordHasher` fix to Appendix A and the sprint report. |
 | 1.3 | 12 November 2026 | Milestone 2 | Added Nathaniel's Milestone 2 Sprint 2 entry: unit tests for the pricing, cancellation, booking, and quiz services. |
 | 1.4 | 3 December 2026 | Milestone 3 | Added Maximus's Milestone 3 mutation testing, CI workflow, and typed-exception changes to Appendix A and the sprint report. |
+| 1.5 | 3 December 2026 | Milestone 3 | Added Omar's Milestone 3 system tests, unit test cases and traceability, mutation and performance results, and bug entries. |
+
 # Table of Contents
 
 - Introduction
@@ -918,7 +920,7 @@ assertions, I replaced generic `IllegalStateException` and
 Totals for these commits: 5 commits (plus 3 merge commits and 1 empty planning
 commit from the CI pull request) touching 16 file changes.
 
-# Appendix B: Omars Contribution
+# Appendix B — Omar Adil Contribution
 
 The following features, files, and workflows were added to complete user account management, launch browsing, and launch manifest administrative controls:
 
@@ -1037,10 +1039,104 @@ UC-005 here is UC-05 in this specification.
 | Milestone 2 | Test case format: "Did you even read the instructions?" | Test cases now follow the handout's sample: `UC-001-TC-001` IDs, a header table for each use case and the sample's seven columns | Unit testing section below, test method display names |
 | Milestone 2 | Test case traceability (marked down, no comment) | Added a matrix from use case to unit and system tests, and a table with the business rule and JUnit method for every test case ID | Unit testing section below, traceability tables |
 | Milestone 2 | Stubbing, steps and expected results: "I could not see this anywhere in the report" | Each row lists what the mocks return, numbered steps and expected results | Unit testing section below |
+| Milestone 2 | Test cases needed clearer identification and traceability | Added UC and test case IDs using `@DisplayName` to connect unit tests to their corresponding use cases | `LaunchServiceImplTest`, `LaunchStatusServiceImplTest`, `ManifestServiceImplTest`, `CapacityCalculatorTest` |
+| Milestone 2 | Tests needed clearer coverage of success and failure cases | Added tests for unauthenticated users, non-manager access, invalid launch delays, missing records, and other failure conditions | `LaunchServiceImplTest`, `LaunchStatusServiceImplTest`, `ManifestServiceImplTest` |
+| Milestone 2 | Test assertions needed to verify actual service behavior | Added assertions for booking status changes, refunds, capacity calculations, launch delays, and manifest results | `ManifestServiceImplTest`, `LaunchStatusServiceImplTest`, `CapacityCalculatorTest` |
 
 ## Unit testing
 
 JUnit 5 and Mockito tests for `PricingServiceImpl`, `CancellationServiceImpl`, `BookingServiceImpl` and `QuizServiceImpl`; no Spring context or real database. 85 tests, 0 failures. Common test data: today = 2026-11-12 (Thursday), Friday = 2026-11-13, Monday = 2026-11-16.
+
+### Omar Adil — Unit Testing
+
+JUnit 5 and Mockito tests were written for `LaunchServiceImpl`, `LaunchStatusServiceImpl`, `ManifestServiceImpl`, and `CapacityCalculator`. These tests use mocked repositories and dependencies without starting a Spring context or connecting to a real database.
+
+| Test Class | Use Cases | Test Methods |
+|---|---|---:|
+| `LaunchServiceImplTest` | UC-004 | 4 |
+| `LaunchStatusServiceImplTest` | UC-013, UC-014 | 7 |
+| `ManifestServiceImplTest` | UC-011, UC-012 | 13 |
+| `CapacityCalculatorTest` | UC-004, BR-12 | 3 |
+| **Total** | | **27** |
+
+The tests cover successful operations, invalid inputs, missing records, authorization checks, capacity calculations, booking status changes, refunds, launch delays, and scrubbed launches.
+### Use Case: UC-001 - Register Customer Account
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-001 |
+| Use Case Name | Register Customer Account |
+| Use Case Description | A visitor creates a customer account by providing registration information. The system validates the information and creates the account if it is valid. |
+
+The test cases below are derived from `RegisterSystemTest` and use Playwright for Java to test registration through a real browser.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-001-ST-001 | Valid registration | A visitor registers with valid information | 1. Register using valid information. | Account is created and the visitor is redirected to `/login`. | Unique customer name, unique email, password `Passw0rd1` |
+| UC-001-ST-002 | Weak password rejected | A password that does not meet requirements is rejected | 1. Register using a weak password. 2. Attempt to log in with the same email and password. | A validation alert appears, registration does not redirect to login, and login does not reach the profile page. | Unique email, password `abc` |
+| UC-001-ST-003 | Duplicate email rejected | An email already registered cannot be used for another account | 1. Register the first account. 2. Attempt to register a second account with the same email. 3. Log in using the first account's password. | A validation alert appears, and the original account can still log in successfully. | Same email for both accounts; passwords `Passw0rd1` and `Passw0rd2` |
+
+### Use Case: UC-002 - Log In and Log Out
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-002 |
+| Use Case Name | Log In and Log Out |
+| Use Case Description | A registered customer logs into their account using their email and password. The customer can also log out, ending their session and preventing access to protected pages. |
+
+The test cases below are derived from `LoginSystemTest` and use Playwright for Java to test login and logout through a real browser. Each test creates a registered account before testing the login behavior.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-002-ST-001 | Valid credentials | A registered customer logs in with correct credentials | 1. Register a new account. 2. Log in using its email and password. | Customer is redirected to `/profile`. | Unique email; password `Passw0rd1` |
+| UC-002-ST-002 | Log out ends session | Logging out prevents access to the protected profile page | 1. Register a new account. 2. Log in. 3. Click Log out. 4. Navigate to `/profile`. | Customer cannot access the profile page after logging out. | Registered email; password `Passw0rd1` |
+| UC-002-ST-003 | Wrong password rejected | An incorrect password cannot log in | 1. Register a new account. 2. Attempt to log in with the wrong password. | Customer remains on `/login` and an error alert is displayed. | Registered email; password `WrongPass1` |
+| UC-002-ST-004 | Unknown email error | An unknown email produces the same error as an incorrect password | 1. Register an account. 2. Attempt login with the correct email and wrong password. 3. Record the error message. 4. Attempt login with an unknown email. | Customer remains on `/login`, and the error message matches the one shown for the wrong password. | Unknown email; password `Passw0rd1` |
+
+### Use Case: UC-003 - Edit Profile and Change Password
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-003 |
+| Use Case Name | Edit Profile and Change Password |
+| Use Case Description | A logged-in customer can update their name and email address and change their account password. The system validates profile information and verifies the current password before allowing a password change. |
+
+The test cases below are derived from `ProfileSystemTest` and use Playwright for Java to test profile updates and password changes through a real browser. Each test starts with a newly registered and logged-in customer.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-003-ST-001 | Update name and email | Customer updates their profile information | 1. Log in with a new account. 2. Enter a new name and email. 3. Click Save. | A success alert appears, and the updated name and email are displayed. | New unique name and email |
+| UC-003-ST-002 | Change password | Customer changes their password | 1. Log in. 2. Enter the current and new passwords. 3. Click Change password. 4. Log out. 5. Try the old password. 6. Try the new password. | The old password is rejected, while the new password successfully opens the profile page. | Old: `Passw0rd1`; new: `Passw0rd2` |
+| UC-003-ST-003 | Email already in use | Customer cannot change their email to one belonging to another account | 1. Register a second account. 2. Log in with the first account. 3. Enter the second account's email. 4. Click Save. 5. Reload the profile. | An error alert appears, and the original email remains unchanged. | Email already registered to another account |
+| UC-003-ST-004 | Wrong current password | Password change is rejected when the current password is incorrect | 1. Log in. 2. Enter an incorrect current password and a new password. 3. Click Change password. 4. Log out. 5. Log in with the original password. | An error alert appears, and the original password still works. | Wrong current password: `WrongPass1` |
+| UC-003-ST-005 | Weak new password | Password change is rejected when the new password is too weak | 1. Log in. 2. Enter the correct current password and a weak new password. 3. Click Change password. 4. Log out. 5. Log in with the original password. | An error alert appears, and the original password still works. | New password: `abc` |
+
+### Use Case: UC-004 - Browse Launches and Capacity
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-004 |
+| Use Case Name | Browse Launches and Capacity |
+| Use Case Description | A logged-in customer views available launches and their capacity information, including maximum mass, used capacity, and remaining capacity. |
+
+The test cases below are derived from `LaunchBrowseSystemTest` and use Playwright for Java to test launch browsing through a real browser. Each test registers and logs in a customer before opening the launches page.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-004-ST-001 | View seeded launches | A logged-in customer views the launches list and its capacity columns | 1. Register and log in. 2. Navigate to `/launches`. 3. Check the heading, column headers, and seeded launch rows. | Launches page is displayed with seven columns: Name, Date, Status, Delay (days), Max mass (kg), Used (kg), and Remaining (kg). Falcon and Electron launches are visible. | Seeded Falcon and Electron launches |
+| UC-004-ST-002 | View launch capacity values | Each launch row displays all seven expected values | 1. Register and log in. 2. Navigate to `/launches`. 3. Find the Falcon launch row. 4. Check its cells and maximum mass. | Falcon row contains seven cells, and its maximum mass is 500 kg. | Falcon launch; maximum mass 500 kg |
+
+**Unit test cases for UC-004.** Written against `LaunchServiceImpl` (mocks `LaunchRepository`, `CapacityCalculator` and `RoleGuard`: TC-001 to TC-004) and `CapacityCalculator` (mocks `BookingRepository` and `LaunchRepository`: TC-005 to TC-007). JUnit 5 and Mockito, no Spring context.
+
+| ID | Test Case Name | Description | Preconditions (stubbing) | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|---|
+| UC-004-TC-001 | Find all launches | findAll returns the repository's launches | findAll returns a list with one Launch | 1. Call findAll<br>2. Verify the repository call | The same list is returned; findAll called once | One empty Launch |
+| UC-004-TC-002 | Save launch | save returns the saved launch | save(launch) returns the launch | 1. Call save<br>2. Verify the repository call | The same Launch instance is returned; save called with it | One empty Launch |
+| UC-004-TC-003 | Logged-in user gets capacity summaries (BR-12, BR-21) | A logged-in user receives the summaries | summarizeAll returns one LaunchSummary; roleGuard accepts the user | 1. Call browseLaunches<br>2. Verify requireLoggedIn and summarizeAll | List of 1 holding that summary; requireLoggedIn(1) and summarizeAll called | userId 1; LaunchSummary(launch, 100.0, 400.0) |
+| UC-004-TC-004 | Not logged in (A1, BR-21) | An unauthenticated user is rejected | requireLoggedIn(null) throws IllegalStateException "User must be logged in" | 1. Call browseLaunches<br>2. Verify summarizeAll is never called | IllegalStateException; capacityCalculator has no interactions | userId null |
+| UC-004-TC-005 | Mass used ignores cancelled (BR-12) | Cancelled bookings do not count toward used mass | findByLaunchId(10) returns ACTIVE 300 kg, CANCELLED 500 kg, CONFIRMED 250 kg | 1. Call activeBookings<br>2. Call massUsedKg<br>3. Verify findByLaunchId called twice | 2 active bookings; mass used 550.0 | Launch id 10 |
+| UC-004-TC-006 | Remaining capacity (BR-12) | Remaining is max minus used and never below zero | Launch max 1000; findByLaunchId(10) returns one ACTIVE 400 kg booking | 1. Call remainingKg<br>2. Change the booking to 1200 kg<br>3. Call remainingKg again | 600.0, then 0.0 | Max 1000; booking 400, then 1200 |
+| UC-004-TC-007 | Summarize all launches (BR-12) | Each summary holds used and remaining mass | findAll returns the launch (max 1000); findByLaunchId(10) returns one ACTIVE 200 kg booking | 1. Call summarizeAll | 1 summary for that launch; used 200.0; remaining 800.0 | Max 1000; booking 200 |
 
 ### Use Case: UC-005 - Request Booking Quote
 
@@ -1196,6 +1292,105 @@ The test cases below are derived from the use case and written against `QuizServ
 | UC-010-TC-015 | markDiscountUsed, found | Flags result and saves it | findFirst... returns a result | 1. Call markDiscountUsed<br>2. Verify save | discountUsed true; save(result) called | userId 7 |
 | UC-010-TC-016 | markDiscountUsed, none | Nothing to mark | findFirst... returns empty | 1. Call markDiscountUsed<br>2. Verify save never called | Nothing saved | userId 7 |
 
+### Use Case: UC-011 - Review Manifest Booking
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-011 |
+| Use Case Name | Review Manifest Booking |
+| Use Case Description | A manager reviews bookings awaiting compliance review and can confirm or deny them. |
+
+The test cases below are derived from `ManagerSystemTest.ReviewBooking` and use Playwright for Java to test manager booking decisions through a real browser.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-011-ST-001 | Confirm booking | A manager confirms a booking awaiting review | 1. Create a booking. 2. Log in as manager. 3. Find the booking. 4. Click Confirm. | A success alert appears, and the booking is removed from the awaiting-review list. | Unique customer; Falcon launch |
+| UC-011-ST-002 | Deny booking | A manager denies a booking awaiting review | 1. Create a booking. 2. Log in as manager. 3. Find the booking. 4. Click Deny. | A success alert appears, and the booking is removed from the awaiting-review list. | Unique customer; Falcon launch |
+
+**Unit test cases for UC-011.** Written against `ManifestServiceImpl`. Mocks: `BookingRepository`, `LaunchRepository`, `CapacityCalculator`, `RoleGuard`. Default setup: launch id 10, max mass 1000, SCHEDULED; booking id 100 on that launch, manifest status awaiting review, status ACTIVE, amount paid 2000. A rule violation is `RuleViolationException`, and these tests check that it is thrown with a non-null message.
+
+| ID | Test Case Name | Description | Preconditions (stubbing) | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|---|
+| UC-011-TC-001 | Pending bookings | Cancelled bookings are left out of the review list (BR-22) | findByManifestStatus(awaiting) returns the booking and a CANCELLED booking | 1. Call findPendingBookings | 1 booking, the active one | Manager id 1 |
+| UC-011-TC-002 | Confirm booking | A booking within capacity is confirmed (BR-12, BR-13, BR-22) | findById(100) returns the booking; massUsedKg(10) returns 800.0 | 1. Call confirmBooking<br>2. Verify save | Manifest status CONFIRMED; booking saved | Used 800 of 1000 kg |
+| UC-011-TC-003 | Confirm, booking not found (A2) | A missing booking is refused | findById(999) returns empty | 1. Call confirmBooking | RuleViolationException with a message | Booking id 999 |
+| UC-011-TC-004 | Confirm, already reviewed (A2) | A second decision is refused (BR-22) | Booking manifest status is CONFIRMED | 1. Call confirmBooking | RuleViolationException with a message | – |
+| UC-011-TC-005 | Confirm, launch scrubbed (A3) | A scrubbed launch cannot confirm (BR-13) | Launch status SCRUBBED | 1. Call confirmBooking | RuleViolationException with a message | – |
+| UC-011-TC-006 | Confirm, over capacity (A3) | Confirmation cannot exceed capacity (BR-12) | massUsedKg(10) returns 1050.0 | 1. Call confirmBooking | RuleViolationException with a message | Used 1050 of 1000 kg |
+| UC-011-TC-007 | Deny booking | Denial cancels and refunds amount paid (BR-22) | findById(100) returns the booking | 1. Call denyBooking<br>2. Verify save | Manifest status DENIED; status CANCELLED; refund 2000.0; saved | Paid 2000.0 |
+| UC-011-TC-008 | Non-manager (A1) | A non-manager cannot confirm (BR-21) | requireManager(2) throws RuleViolationException "Manager required" | 1. Call confirmBooking as user 2 | RuleViolationException | userId 2 |
+
+### Use Case: UC-012 - Inspect Manifest and Bump Booking
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-012 |
+| Use Case Name | Inspect Manifest and Bump Booking |
+| Use Case Description | A manager views the manifest for a launch and can bump the lowest-priority booking when necessary. |
+
+The test cases below are derived from `ManagerSystemTest.InspectAndBump` and use Playwright for Java to test manifest operations through a real browser.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-012-ST-001 | View manifest | A manager views the active bookings for a launch | 1. Create a booking. 2. Log in as manager. 3. Open the Electron manifest. | The manifest heading is displayed, and the customer's booking appears. | Unique customer; Electron launch |
+| UC-012-ST-002 | Bump booking | A manager bumps the most recent booking from the manifest | 1. Create a booking. 2. Log in as manager. 3. Open the Falcon manifest. 4. Click Bump lowest-priority booking. | A success alert appears, and the customer's booking is removed from the manifest. | Unique customer; Falcon launch |
+
+**Unit test cases for UC-012.** Written against `ManifestServiceImpl`, with the same mocks and default setup as UC-011.
+
+| ID | Test Case Name | Description | Preconditions (stubbing) | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|---|
+| UC-012-TC-001 | List launches for manager | A manager receives the launch summaries (BR-21) | summarizeAll returns one LaunchSummary | 1. Call listLaunches<br>2. Verify requireManager | List of 1; requireManager(1) called | LaunchSummary(launch, 200.0, 800.0) |
+| UC-012-TC-002 | Get manifest | The manifest shows the launch, mass used, remaining mass and active bookings (BR-12) | findById(10) returns the launch; massUsedKg 400.0; remainingKg 600.0; activeBookings returns one booking | 1. Call getManifest | View holds that launch, used 400.0, remaining 600.0 and 1 active booking | Launch id 10 |
+| UC-012-TC-003 | Manifest, launch not found | A missing launch is refused | findById(99) returns empty | 1. Call getManifest | RuleViolationException with a message | Launch id 99 |
+| UC-012-TC-004 | Bump latest booking | The most recent booking is bumped and paid 10% compensation (BR-23) | Launch found; activeBookings returns booking 1 (2026-01-01, paid 1000) and booking 2 (2026-05-01, paid 1000) | 1. Call bumpLowestPriority<br>2. Verify save | Booking 2 returned; manifest status BUMPED; status CANCELLED; refund 1100.0; saved | Two bookings paid 1000.0 each |
+| UC-012-TC-005 | Bump with nothing to bump (A2) | No active booking means nothing to bump (BR-23) | Launch found; activeBookings returns an empty list | 1. Call bumpLowestPriority | RuleViolationException with a message | Launch id 10 |
+
+### Use Case: UC-013 - Delay Launch
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-013 |
+| Use Case Name | Delay Launch |
+| Use Case Description | A manager adds a delay to a launch. The system validates the delay and updates the launch status. |
+
+The test cases below are derived from `ManagerSystemTest.DelayLaunch` and use Playwright for Java to test launch delays through a real browser.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-013-ST-001 | Apply valid delay | A manager adds a valid delay to a launch | 1. Log in as manager. 2. Open the Electron manifest. 3. Enter 5 days. 4. Click Delay launch. | A success alert appears, and the launch is marked DELAYED. | Electron launch; 5 days |
+| UC-013-ST-002 | Reject excessive delay | A delay above the maximum allowed value is rejected | 1. Log in as manager. 2. Open the Falcon manifest. 3. Remove the browser's maximum input restriction. 4. Enter 366 days. 5. Submit the delay. | The system displays the error "A delay must be between 1 and 365 days." | Falcon launch; 366 days |
+
+**Unit test cases for UC-013.** Written against `LaunchStatusServiceImpl.delayLaunch`. Mocks: `LaunchRepository`, `BookingRepository`, `CapacityCalculator`, `RoleGuard`. Default setup: launch id 10, SCHEDULED, delay 5 days.
+
+| ID | Test Case Name | Description | Preconditions (stubbing) | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|---|
+| UC-013-TC-001 | Delay launch | A valid delay is added to the existing delay (BR-24) | findById(10) returns the launch; save returns it | 1. Call delayLaunch<br>2. Verify requireManager and save | Delay days 19 (5 + 14); status DELAYED; requireManager(1) called; launch saved | Manager 1; launch 10; 14 days |
+| UC-013-TC-002 | Delay, launch not found | A missing launch is refused | findById(99) returns empty | 1. Call delayLaunch | RuleViolationException with a message | Launch 99; 10 days |
+| UC-013-TC-003 | Delay, already scrubbed (A3) | A scrubbed launch cannot be delayed (BR-24) | Launch status SCRUBBED | 1. Call delayLaunch | RuleViolationException with a message | 10 days |
+| UC-013-TC-004 | Delay out of bounds (A2) | A delay outside 1 to 365 days is refused (BR-24) | Launch found | 1. Call delayLaunch with 0<br>2. Call delayLaunch with 366 | RuleViolationException with a message both times | 0 and 366 days |
+| UC-013-TC-005 | Non-manager (A1) | A non-manager cannot delay (BR-21) | requireManager(2) throws RuleViolationException "Manager required" | 1. Call delayLaunch as user 2 | RuleViolationException | userId 2; 5 days |
+
+### Use Case: UC-014 - Scrub Launch
+
+| Field | Details |
+|---|---|
+| Use Case ID | UC-014 |
+| Use Case Name | Scrub Launch |
+| Use Case Description | A manager scrubs a delayed launch after confirming the action. |
+
+The test case below is derived from `ManagerSystemTest.ScrubLaunch` and uses Playwright for Java to test launch scrubbing through a real browser.
+
+| ID | Test Case Name | Description | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|
+| UC-014-ST-001 | Confirm launch scrubbing | A manager confirms the scrub-launch dialog | 1. Log in as manager. 2. Open the delayed launch manifest. 3. Accept the confirmation dialog. 4. Click Scrub launch. | A success alert appears, and the launch status changes to SCRUBBED. | Delayed launch |
+
+**Unit test cases for UC-014.** Written against `LaunchStatusServiceImpl.scrubLaunch`, with the same mocks and default setup as UC-013.
+
+| ID | Test Case Name | Description | Preconditions (stubbing) | Test Steps | Expected Results | Test Data |
+|---|---|---|---|---|---|---|
+| UC-014-TC-001 | Scrub launch | Scrubbing cancels every active booking and refunds amount paid (BR-24) | findById(10) returns the launch; activeBookings returns bookings paid 500.0 and 1200.0; save returns the launch | 1. Call scrubLaunch<br>2. Verify the saves | Launch SCRUBBED; both bookings CANCELLED with refunds 500.0 and 1200.0; both bookings and the launch saved | Two bookings |
+| UC-014-TC-002 | Scrub, already scrubbed (A2) | A scrubbed launch cannot be scrubbed again (BR-24) | Launch status SCRUBBED | 1. Call scrubLaunch | RuleViolationException with a message | Launch 10 |
+
 ### Use Case: UC-016 - View and Filter Bookings
 
 | Field | Details |
@@ -1220,16 +1415,35 @@ The test cases below are derived from the use case and written against `BookingS
 | BookingServiceImpl | 31 (20 + 11) | 32/32 | 0 | 4 (createBooking, payBalance, cancelBooking) |
 | QuizServiceImpl | 16 | 22/22 | 0 | 4 (countCorrect) |
 
+### Coverage and Complexity — Omar Adil
+
+| Class | Tests | Branches covered | Lines missed | Highest method Cxty |
+|---|---:|---:|---:|---:|
+| LaunchServiceImpl | 4 | N/A | 0 | 1 |
+| LaunchStatusServiceImpl | 7 | 8/8 | 0 | 3 |
+| ManifestServiceImpl | 13 | 8/8 | 0 | 2 |
+| CapacityCalculator | 3 | 4/4 | 0 | 2 |
+
+All four classes achieved 100% line coverage. LaunchStatusServiceImpl, ManifestServiceImpl, and CapacityCalculator also achieved 100% branch coverage. LaunchServiceImpl had no branches to measure. None of the four classes had missed lines.
+
 ### Traceability matrix (use case → unit tests → system tests)
 
 | Use case | Business rules | Unit tests (Mockito) | System tests (Playwright) |
 |---|---|---|---|
+| UC-001 Register Customer Account | BR-17, BR-18 | `AuthServiceImplTest`, `CredentialValidatorTest`, `PasswordHasherTest` (listed by class; shared with UC-002 and UC-003) | 3 tests: UC-001-ST-001 … ST-003 |
+| UC-002 Log In and Log Out | BR-19 | `AuthServiceImplTest`, `PasswordHasherTest` (listed by class; shared with UC-001) | 4 tests: UC-002-ST-001 … ST-004 |
+| UC-003 Edit Profile and Change Password | BR-17, BR-18, BR-20 | `ProfileServiceImplTest`, `CredentialValidatorTest`, `PasswordHasherTest` (listed by class; shared with UC-001) | 5 tests: UC-003-ST-001 … ST-005 |
+| UC-004 Browse Launches and Capacity | BR-12, BR-21 | 7 tests: UC-004-TC-001 … TC-007 (`LaunchServiceImplTest` 4, `CapacityCalculatorTest` 3) | 2 tests: UC-004-ST-001 … ST-002 |
 | UC-005 Request Booking Quote | BR-01 to BR-07 | 23 tests: UC-005-TC-001 … TC-023 | 8 tests: UC-005-ST-001 … ST-008 |
 | UC-006 Create Payload Booking | BR-08, BR-12, BR-13, BR-15 | 10 tests: UC-006-TC-001 … TC-010 | 8 tests: UC-006-ST-001 … ST-008 |
 | UC-007 Pay Booking Balance | BR-08, BR-09, BR-15 | 6 tests: UC-007-TC-001 … TC-006 | 5 tests: UC-007-ST-001 … ST-005 |
 | UC-008 Cancel Booking | BR-10, BR-11, BR-14 | 15 tests: UC-008-TC-001 … TC-015 | 6 tests: UC-008-ST-001 … ST-006 |
 | UC-009 Rebook After Launch Delay | BR-12, BR-13, BR-14 | 6 tests: UC-009-TC-001 … TC-006 | 4 tests: UC-009-ST-001 … ST-004 |
 | UC-010 Take Apollo Timeline Quiz | BR-05 | 16 tests: UC-010-TC-001 … TC-016 | 7 tests: UC-010-ST-001 … ST-007 |
+| UC-011 Review Manifest Booking | BR-12, BR-13, BR-21, BR-22 | 8 tests: UC-011-TC-001 … TC-008 (`ManifestServiceImplTest`) | 2 tests: UC-011-ST-001 … ST-002 |
+| UC-012 Inspect Manifest and Bump Booking | BR-12, BR-21, BR-23 | 5 tests: UC-012-TC-001 … TC-005 (`ManifestServiceImplTest`) | 2 tests: UC-012-ST-001 … ST-002 |
+| UC-013 Delay Launch | BR-21, BR-24 | 5 tests: UC-013-TC-001 … TC-005 (`LaunchStatusServiceImplTest`) | 2 tests: UC-013-ST-001 … ST-002 |
+| UC-014 Scrub Launch | BR-21, BR-24 | 2 tests: UC-014-TC-001 … TC-002 (`LaunchStatusServiceImplTest`) | 1 test: UC-014-ST-001 |
 | UC-016 View and Filter Bookings | – | 2 tests: UC-016-TC-001 … TC-002 | 3 tests: UC-016-ST-001 … ST-003 |
 
 Unit tests for UC-016 (list/filter) are `BookingServiceImplTest` UC-016-TC-001/002 and appear above under UC-016.
@@ -1316,6 +1530,33 @@ Unit tests for UC-016 (list/filter) are `BookingServiceImplTest` UC-016-TC-001/0
 | UC-010-TC-016 | – | `QuizServiceImplTest.markUsedDoesNothingWithoutResult` |
 | UC-016-TC-001 | – | `BookingServiceImplTest.findAllReturnsRepositoryBookings` |
 | UC-016-TC-002 | – | `BookingServiceImplTest.findByCustomerFiltersByName` |
+| UC-004-TC-001 | – | `LaunchServiceImplTest.findAllReturnsLaunches` |
+| UC-004-TC-002 | – | `LaunchServiceImplTest.savePersistsLaunch` |
+| UC-004-TC-003 | BR-12, BR-21 | `LaunchServiceImplTest.browseLaunchesReturnsSummariesForAuthenticatedUser` |
+| UC-004-TC-004 | BR-21 | `LaunchServiceImplTest.browseLaunchesRejectsUnauthenticatedUser` |
+| UC-004-TC-005 | BR-12 | `CapacityCalculatorTest.testActiveBookingsAndMassUsedIgnoresCancelled` |
+| UC-004-TC-006 | BR-12 | `CapacityCalculatorTest.testRemainingKgWithinAndOverCapacity` |
+| UC-004-TC-007 | BR-12 | `CapacityCalculatorTest.testSummarizeAll` |
+| UC-011-TC-001 | BR-22 | `ManifestServiceImplTest.testFindPendingBookingsFiltersCancelled` |
+| UC-011-TC-002 | BR-12, BR-13, BR-22 | `ManifestServiceImplTest.testConfirmBookingSuccess` |
+| UC-011-TC-003 | BR-22 | `ManifestServiceImplTest.testConfirmBookingNotFound` |
+| UC-011-TC-004 | BR-22 | `ManifestServiceImplTest.testConfirmBookingAlreadyReviewed` |
+| UC-011-TC-005 | BR-13, BR-22 | `ManifestServiceImplTest.testConfirmBookingLaunchScrubbed` |
+| UC-011-TC-006 | BR-12, BR-22 | `ManifestServiceImplTest.testConfirmBookingOverCapacity` |
+| UC-011-TC-007 | BR-22 | `ManifestServiceImplTest.testDenyBookingSuccess` |
+| UC-011-TC-008 | BR-21 | `ManifestServiceImplTest.testConfirmBookingNonManagerRejected` |
+| UC-012-TC-001 | BR-21 | `ManifestServiceImplTest.testListLaunches` |
+| UC-012-TC-002 | BR-12 | `ManifestServiceImplTest.testGetManifestSuccess` |
+| UC-012-TC-003 | – | `ManifestServiceImplTest.testGetManifestLaunchNotFound` |
+| UC-012-TC-004 | BR-23 | `ManifestServiceImplTest.testBumpLowestPrioritySelectsLatestAndPaysCompensation` |
+| UC-012-TC-005 | BR-23 | `ManifestServiceImplTest.testBumpLowestPriorityNoActiveBookingsThrowsException` |
+| UC-013-TC-001 | BR-24 | `LaunchStatusServiceImplTest.testDelayLaunchSuccess` |
+| UC-013-TC-002 | – | `LaunchStatusServiceImplTest.testDelayLaunchNotFound` |
+| UC-013-TC-003 | BR-24 | `LaunchStatusServiceImplTest.testDelayLaunchAlreadyScrubbed` |
+| UC-013-TC-004 | BR-24 | `LaunchStatusServiceImplTest.testDelayLaunchInvalidDaysOutOfBounds` |
+| UC-013-TC-005 | BR-21 | `LaunchStatusServiceImplTest.testDelayLaunchNonManagerRejected` |
+| UC-014-TC-001 | BR-24 | `LaunchStatusServiceImplTest.testScrubLaunchSuccessRefundsActiveBookings` |
+| UC-014-TC-002 | BR-24 | `LaunchStatusServiceImplTest.testScrubLaunchAlreadyScrubbed` |
 
 ## Mutation testing: pricing, cancellation, booking and quiz services
 
@@ -1323,6 +1564,18 @@ PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this br
 
 - Without the team's `MutationKillingTest`, 8 mutants survive in these classes. That file kills 7 of them (`BookingServiceImpl` lines 73, 75, 76, 78, 79 and 108, `QuizServiceImpl` line 105).
 - The 8th is equivalent: `CancellationServiceImpl` line 38 changes `refund < 0` to `refund <= 0`. They differ only when the refund is exactly 0, and then the line sets it to 0, which it already is.
+
+### Mutation Testing — Account and Launch Services (Omar Adil)
+
+PIT 1.15.8 was used to test the account and launch-related services. The following three services achieved 100% mutation coverage:
+
+| Service | Mutants killed | Mutation result |
+|---|---:|---:|
+| AuthServiceImpl | 23 of 23 | 100% |
+| ManifestServiceImpl | 25 of 25 | 100% |
+| LaunchStatusServiceImpl | 19 of 19 | 100% |
+
+Run on 3 December 2026 on `main` after merging my branch. All mutants in these three services were killed by the existing tests, so no new mutation-killing tests were needed for them. The mutation score for the whole `services` package, the surviving mutants and how each was killed or explained are in the Mutation testing section above and in Appendix A (Milestone 3).
 
 ## System testing
 
@@ -1343,6 +1596,50 @@ PIT 1.15.8 with the team's setup in `pom.xml`, run on 2 December 2026 on this br
 **What these tests do not cover.**
 - BR-06 (Friday discount) depends on the day the test runs, because the server uses today's date. The tests adjust the expected price on Fridays, but no test can force that day. It is covered by unit tests.
 - BR-10: the startup data only allows the 10% and 30% fee tiers to be reached in a browser. The 60% and 90% tiers are covered by unit tests.
+
+## System testing — account and launch management (Omar Adil)
+
+**What I tested.** I tested account registration (UC-01), login and logout (UC-02), profile management (UC-03), launch browsing (UC-04), and manager operations (UC-11 to UC-14).
+
+| Test class | Use cases covered |
+|---|---|
+| `RegisterSystemTest` | UC-01 — Register account |
+| `LoginSystemTest` | UC-02 — Login and logout |
+| `ProfileSystemTest` | UC-03 — Update profile and password |
+| `LaunchBrowseSystemTest` | UC-04 — Browse launches |
+| `ManagerSystemTest` | UC-11 to UC-14 — Confirm/deny bookings, manifest operations, delays, and scrubbing |
+
+**Result.** 21 system tests in five classes, 21 passing in the latest run.
+
+**How.** Playwright for Java drives a real Chromium browser against the whole application, using the same `SystemTestBase` as the other system tests: `@SpringBootTest` on a random port, the in-memory H2 database and the normal startup data, with `@Tag("system")` so the tests can be run (`./mvnw test -Dgroups=system`) or skipped (`-DexcludedGroups=system`). Each use case has its own class (the manager use cases UC-011 to UC-014 share `ManagerSystemTest`, with one nested class per use case). Each test's display name starts with its number inside the use case, so UC-013-ST-002 is `T2` of the "UC-13 Delay Launch" group.
+
+**Locators.** I find elements by ARIA role and accessible name first (alert, heading, column header, row, cell, button, link), then by label or text. Two things in the pages blocked this, and I fixed them: the success and error messages were plain paragraphs with no role, and the launches table headers were not column headers (see Bugs found and fixed). The status words (DELAYED, SCRUBBED) and the server's rule-violation message are found by text, because those pages give no role to target.
+
+**Assertions.** A test checks the outcome and not only the message: after Confirm, Deny or Bump the booking has left the list, after a password change only the new password logs in, after a refused change the old value still works, and the unknown-email error text equals the wrong-password error text (BR-19, so the login does not reveal which part was wrong).
+
+**Waiting and isolation.** There is no `Thread.sleep`; Playwright's assertions wait until the condition is true. Each test registers its own account with a unique email, and tests that need a booking create their own under a unique customer name. The database is shared between classes in one run, and two manager tests change seeded launches (the delay test delays Electron Mission 7 by 5 days and the scrub test scrubs the seeded delayed launch). A different test order could therefore affect other tests that book on those launches. The UC-013-ST-002 test removes the field's `max="365"` in the browser first, because the browser would otherwise block 366 before the server sees it; the test then proves that the server enforces the rule.
+
+**Thread coverage.** 21 of 21 threads (100%) have a passing Playwright test. The specification lists 26 flows (main and alternative) for these eight use cases, and 15 of them have a thread (58%):
+
+| Use case | Flows in the specification | Flows with a passing system test | Not covered |
+|---|---:|---:|---|
+| UC-001 | 3 | 3 | none (A1 covers only a weak password, not a bad name or email) |
+| UC-002 | 3 | 2 | A2 locked account |
+| UC-003 | 4 | 4 | none (A1 covers only an email owned by another account) |
+| UC-004 | 2 | 1 | A1 not logged in |
+| UC-011 | 4 | 1 | A1 non-manager, A2 booking no longer awaiting review, A3 scrubbed or over capacity |
+| UC-012 | 3 | 1 | A1 non-manager, A2 nothing to bump |
+| UC-013 | 4 | 2 | A1 non-manager, A3 launch already scrubbed |
+| UC-014 | 3 | 1 | A1 non-manager, A2 already scrubbed |
+| **Total** | **26** | **15** | |
+
+**Business rule coverage.** My use cases refer to 10 rules (BR-12, BR-13, BR-17 to BR-24). 7 of them (70%) have a passing system test: BR-12, BR-17, BR-18, BR-20, BR-22, BR-23 and BR-24. BR-13 is covered by the booking system tests (UC-006-ST-005 and UC-006-ST-006). BR-19 and BR-21 are covered only in part.
+
+**What these tests do not cover.**
+- BR-19: the lockout after five failed attempts and the locked-account error (UC-002 A2).
+- BR-21: no system test logs out and opens `/launches`, or logs in as a customer and opens a manager page. The role checks are covered by unit tests (`RoleGuardTest`).
+- BR-23 with nothing to bump, BR-24 on a launch that is already scrubbed, and BR-22 for a booking that was already decided.
+- BR-18: invalid names and email formats; only weak passwords are tested.
 
 ### Threads
 
@@ -1391,6 +1688,27 @@ A path is a flow of the use case in this specification. Every thread assumes the
 | UC-016-ST-001 | Main | Two customers have bookings | Filter by the first name | Only that customer's booking |
 | UC-016-ST-002 | A1 | Bookings exist | Blank filter | All bookings, including seeded ones |
 | UC-016-ST-003 | A2 | Bookings exist | Filter by an unknown name | Empty list |
+| UC-001-ST-001 | Main | Email is not already registered | Register with a valid name, email, and password | Registration succeeds and redirects to the login page |
+| UC-001-ST-002 | A1 | Registration page is open | Register using a weak password (`abc`) | Validation error is displayed; account is not created |
+| UC-001-ST-003 | A2 | An account already exists with the email | Register another account using the same email | Duplicate email error is displayed; original account can still log in |
+| UC-002-ST-001 | Main | Registered account exists | Log in using the correct email and password | User is redirected to the profile page |
+| UC-002-ST-002 | Main | User is logged in | Select Log out, then try to open the profile page | User is no longer able to access the profile page |
+| UC-002-ST-003 | A1 | Registered account exists | Log in using the correct email and an incorrect password | User stays on the login page and sees an error |
+| UC-002-ST-004 | A1 | Registered account exists | Compare the error for an incorrect password with the error for an unknown email | Both login attempts display the same error message |
+| UC-003-ST-001 | Main | User is logged in | Change the profile name and email to valid values | Updated name and email are displayed; success message appears |
+| UC-003-ST-002 | Main | User is logged in | Change password, log out, and try both the old and new passwords | Old password fails; new password successfully logs in |
+| UC-003-ST-003 | A1 | Another account already uses the requested email | Change profile email to the email used by the other account | Error is displayed; original profile email remains unchanged |
+| UC-003-ST-004 | A2 | User is logged in | Enter an incorrect current password when changing the password | Error is displayed; original password still works |
+| UC-003-ST-005 | A3 | User is logged in | Enter a weak new password (`abc`) | Error is displayed; original password still works |
+| UC-004-ST-001 | Main | User is logged in; seeded launches exist | Open `/launches` | Launches page displays the seeded launches and seven capacity columns |
+| UC-004-ST-002 | Main | User is logged in; Falcon launch is listed | Inspect the Falcon launch row | Row contains seven cells, including a maximum mass of 500 kg |
+| UC-011-ST-001 | Main | A booking has been created for Falcon; manager account exists | Manager selects Confirm for the booking | Success alert appears; booking is removed from the awaiting-review list |
+| UC-011-ST-002 | Main | A booking has been created for Falcon; manager account exists | Manager selects Deny for the booking | Success alert appears; booking is removed from the awaiting-review list |
+| UC-012-ST-001 | Main | A booking has been created for Electron; manager account exists | Manager opens the Electron manifest | Manifest heading and the created booking are displayed |
+| UC-012-ST-002 | Main | A new booking has been created for Falcon; manager account exists | Manager selects Bump lowest-priority booking | Success alert appears; the newest booking is removed from the manifest |
+| UC-013-ST-001 | Main | Manager account exists; Electron launch is available | Enter a delay of 5 days | Success alert appears; launch is marked DELAYED |
+| UC-013-ST-002 | A2 | Manager account exists; Falcon launch is available | Remove the browser's maximum input limit and submit a delay of 366 days | Error states that a delay must be between 1 and 365 days |
+| UC-014-ST-001 | Main | Manager account exists; a delayed launch is available | Open the delayed launch, select Scrub launch, and accept the confirmation dialog | Success alert appears; launch is marked SCRUBBED |
 
 ### Traceability
 
@@ -1438,6 +1756,27 @@ A path is a flow of the use case in this specification. Every thread assumes the
 | None | UC-016 | UC-016-ST-001 | `ViewBookingsSystemTest.filterShowsOnlyThatCustomer` | Pass |
 | None | UC-016 | UC-016-ST-002 | `ViewBookingsSystemTest.blankFilterShowsEverything` | Pass |
 | None | UC-016 | UC-016-ST-003 | `ViewBookingsSystemTest.filterWithNoMatchShowsNothing` | Pass |
+| BR-17, BR-18 | UC-001 | UC-001-ST-001 | `RegisterSystemTest.validRegistrationRedirectsToLogin` | Pass |
+| BR-18 | UC-001 | UC-001-ST-002 | `RegisterSystemTest.weakPasswordIsRejected` | Pass |
+| BR-17 | UC-001 | UC-001-ST-003 | `RegisterSystemTest.duplicateEmailIsRejected` | Pass |
+| BR-19 | UC-002 | UC-002-ST-001 | `LoginSystemTest.validCredentialsOpenProfile` | Pass |
+| BR-19 | UC-002 | UC-002-ST-002 | `LoginSystemTest.logoutEndsSession` | Pass |
+| BR-19 | UC-002 | UC-002-ST-003 | `LoginSystemTest.wrongPasswordShowsError` | Pass |
+| BR-19 | UC-002 | UC-002-ST-004 | `LoginSystemTest.unknownEmailShowsSameErrorAsWrongPassword` | Pass |
+| BR-18, BR-20 | UC-003 | UC-003-ST-001 | `ProfileSystemTest.updateNameAndEmail` | Pass |
+| BR-20 | UC-003 | UC-003-ST-002 | `ProfileSystemTest.changePasswordThenLoginWithNewOnly` | Pass |
+| BR-17 | UC-003 | UC-003-ST-003 | `ProfileSystemTest.emailOfAnotherAccountIsRefused` | Pass |
+| BR-20 | UC-003 | UC-003-ST-004 | `ProfileSystemTest.wrongCurrentPasswordIsRefused` | Pass |
+| BR-18, BR-20 | UC-003 | UC-003-ST-005 | `ProfileSystemTest.weakNewPasswordIsRefused` | Pass |
+| BR-12, BR-21 | UC-004 | UC-004-ST-001 | `LaunchBrowseSystemTest.launchTableShowsSeededLaunches` | Pass |
+| BR-12 | UC-004 | UC-004-ST-002 | `LaunchBrowseSystemTest.launchRowHasAllSevenColumns` | Pass |
+| BR-22 | UC-011 | UC-011-ST-001 | `ManagerSystemTest.confirmRemovesFromAwaitingReview` | Pass |
+| BR-22 | UC-011 | UC-011-ST-002 | `ManagerSystemTest.denyRemovesFromAwaitingReview` | Pass |
+| BR-12, BR-21 | UC-012 | UC-012-ST-001 | `ManagerSystemTest.manifestShowsActiveBooking` | Pass |
+| BR-23 | UC-012 | UC-012-ST-002 | `ManagerSystemTest.bumpRemovesMostRecentBooking` | Pass |
+| BR-24 | UC-013 | UC-013-ST-001 | `ManagerSystemTest.validDelayIsApplied` | Pass |
+| BR-24 | UC-013 | UC-013-ST-002 | `ManagerSystemTest.delayAboveLimitIsRejected` | Pass |
+| BR-24 | UC-014 | UC-014-ST-001 | `ManagerSystemTest.scrubMarksLaunchScrubbed` | Pass |
 
 ## Performance testing
 
@@ -1464,6 +1803,8 @@ Test machine: Intel Core Ultra 9 185H (16 cores, 22 threads), 15.5 GB RAM, Windo
 
 CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU is its share of all 22 logical cores and app memory is its working set.
 
+**Second machine (Omar, browse flow).** I ran `k6/browse-flow.js` on a MacBook Pro 13-inch (2022) with an Apple M2 chip, 8 GB RAM and macOS Sequoia 15.1, on 3 December 2026. CPU use was not recorded. Result: p50 2.85 ms, p95 5.91 ms (pass), error rate 0.00% (pass), 44.9 requests per second, all checks passed.
+
 **What the results show.** All thresholds passed. In the money flow the 95th percentile (221 ms) is about 20 times the median (10 ms). The likely cause is the bookings page: every action redirects to `/bookings`, which lists every booking, including cancelled ones, so it grows during the run (611 bookings by the end). That is also why the money flow received 983 MB and the browse flow 22 MB. Showing bookings in pages, or only the current customer's, would fix it; that change was not made.
 
 **How to run.** Start the app with `./mvnw spring-boot:run`, then in a second terminal run `k6 run k6/money-flow.js`. Restart the app before running `k6 run k6/browse-flow.js`.
@@ -1475,6 +1816,8 @@ CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU i
 - Checking the exact exception message is stricter than only checking that something was thrown: the test now fails if the wrong rule rejects the input.
 - The app shows errors on a normal page with status 200, so both the browser tests and the k6 checks have to read the page text.
 - Load testing found something the other tests could not: a page that works fine with a few bookings gets heavier as bookings pile up.
+- The browser can hide a server rule. The delay field's `max="365"` stops the form before the server sees 366, so the test removes the attribute to prove that the server also refuses the value.
+- A test that only checks for a success message does not show the change happened. The manager tests also check that the booking leaves the list or that the status changes.
 
 ## Bugs found and fixed
 
@@ -1483,12 +1826,15 @@ CPU and memory were read with PowerShell every 2 seconds while k6 ran. App CPU i
 | Bug | Found by | Symptom | Fix |
 |---|---|---|---|
 | Booking form and quiz fields had no accessible names | Writing the Playwright tests | Screen readers, and role-based locators, could not tell the fields apart | Added `<label>` elements in `bookings.html` and an `aria-label` on each quiz list in `quiz.html` |
+| Success and error messages had no role | System tests for UC-001 to UC-003 and UC-011 to UC-014 | The messages were plain paragraphs, so a screen reader would not announce them and the tests could not find them by role | Added `role="alert"` to the message paragraphs in `login.html`, `register.html`, `profile.html`, `bookings.html`, `manifest.html` and `manifest-launch.html` |
+| Launches table headers were not column headers | System test UC-004-ST-001 | The test found no column headers on the launches page | Added `scope="col"` to each header cell in `launches.html` |
 
 **Found, not fixed**
 
 | Bug | Found by | Symptom | Fix |
 |---|---|---|---|
 | Session id appears in the URL | System test UC-010-ST-003 | A visitor opening `/quiz` is redirected to `/login;jsessionid=...`, so the session id can end up in browser history or logs | Not fixed. A likely fix is to track sessions by cookie only (not tried) |
+| The page shown for a rejected rule (for example a delay of 366 days) has no alert role | System test UC-013-ST-002 | The error is shown on its own page and is not marked as an alert, so the test checks its text instead of its role | Not fixed. A likely fix is to add `role="alert"` to that message (not tried) |
 | The bookings page lists every booking | k6 money flow | The page grows with each booking: p95 221 ms against a 10 ms median, and 983 MB sent in two minutes | Not fixed. A likely fix is to show bookings in pages or only the current customer's (not tried) |
 
 # Glossary
@@ -1645,15 +1991,15 @@ tests with no failures.
 
 | Task | Status | Evidence |
 |---|---|---|
-| Test launch creation, schedule updates, and launch status transitions (UC-04, UC-11, UC-12) | Done | `LaunchServiceImplTest`, `LaunchStatusServiceImplTest` |
-| Test manifest generation, payload assembly, and validation rules (UC-13, UC-14) | Done | `ManifestServiceImplTest` |
+| Test launch creation, schedule updates, and launch status transitions (UC-04, UC-13, UC-14) | Done | `LaunchServiceImplTest`, `LaunchStatusServiceImplTest` |
+| Test manifest generation, payload assembly, and validation rules (UC-11, UC-12) | Done | `ManifestServiceImplTest` |
 | Test payload capacity calculations and boundary limits | Done | `CapacityCalculatorTest` |
 | Verify full-suite JUnit 5/Mockito execution and JaCoCo coverage reporting | Done | `./mvnw clean test jacoco:report` (177 tests, 0 failures) |
 | Merge Milestone 2 test branch into `main` | Done | Commit merging `test/omar-milestone-2` |
 
 All tests use JUnit 5 and Mockito (`@Mock`, `@InjectMocks`) without `@SpringBootTest`, and each test ID traces to its corresponding use case.
 
-**Result:** All unit tests across the launch, manifest, and capacity modules pass (contributing to the full 177-test suite with 0 failures)[cite: 1]. JaCoCo reports 100% branch and line coverage for all four classes, with every method maintaining a cyclomatic complexity of 10 or less.
+**Result:** All unit tests across the launch, manifest, and capacity modules pass (contributing to the full 177-test suite with 0 failures). JaCoCo reports 100% branch and line coverage for all four classes, with every method maintaining a cyclomatic complexity of 10 or less.
 
 **Observations from writing the tests (no test failed):**
 - Isolated all service and utility logic from persistence dependencies using Mockito stubs so tests execute deterministically without a live database.
@@ -1670,6 +2016,10 @@ December 2026.
 - **Maximus Upton — mutation testing, CI, and exceptions:** Add mutation
   testing to the service layer, set up continuous integration, and replace
   generic exceptions with typed ones in the services covered by my tests.
+- **Omar Adil — system testing and report:** Write the Playwright system tests
+  for accounts, launch browsing and the manager operations; document the unit
+  test cases and traceability for the launch, manifest and capacity services;
+  collect the feedback log, traceability table and coverage numbers.
 
 ### Sprint 3 contributions and status — Maximus Upton
 
@@ -1683,6 +2033,17 @@ December 2026.
 | Switch CI to JDK 17 and `./mvnw test` | Done | Commit `c9abba6`, merged as PR #4 (`d127f0f`) |
 | Replace generic exceptions with typed exceptions and assert exact types and messages in tests | Done | Commit `177027e` |
 | Update specification and sprint report for Milestone 3 | Done | Appendix A, revision 1.4 |
+
+### Sprint 3 contributions and status — Omar Adil
+
+| Task | Status | Evidence |
+|---|---|---|
+| Write Playwright system tests for registration, login and logout, profile, launch browsing and the manager operations (UC-001 to UC-004, UC-011 to UC-014) | Done | `RegisterSystemTest`, `LoginSystemTest`, `ProfileSystemTest`, `LaunchBrowseSystemTest`, `ManagerSystemTest` (21 tests) |
+| Add `role="alert"` and `scope="col"` to the templates so the tests can use role-based locators | Done | `login.html`, `register.html`, `profile.html`, `bookings.html`, `manifest.html`, `manifest-launch.html`, `launches.html` |
+| Document the unit test cases (stubbing, steps, expected results) and their traceability for the launch, manifest and capacity services | Done | Appendix D, unit test traceability table |
+| Run PIT on the account and launch services | Done | `AuthServiceImpl`, `ManifestServiceImpl` and `LaunchStatusServiceImpl`: all mutants killed |
+| Run the k6 browse flow on a second machine | Done | `k6/browse-flow.js`, Performance testing |
+| Collect the feedback log, traceability table and coverage numbers | Done | Appendix D |
 
 **Result:** PIT reports 301 mutations generated and 301 killed (100% mutation
 score, 100% test strength, 100% line coverage of the mutated classes) after
