@@ -5,6 +5,7 @@ import org.cpts422.orbitbook.entities.Launch;
 import org.cpts422.orbitbook.repositories.BookingRepository;
 import org.cpts422.orbitbook.repositories.LaunchRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName; // Added
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("LaunchStatusServiceImpl (UC-13, UC-14)") // Added
 class LaunchStatusServiceImplTest {
 
     @Mock
@@ -46,6 +48,7 @@ class LaunchStatusServiceImplTest {
     }
 
     @Test
+    @DisplayName("UC-13-TC-001 Delay launch success") // Added
     void testDelayLaunchSuccess() {
         when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));
         when(launchRepository.save(launch)).thenReturn(launch);
@@ -59,37 +62,46 @@ class LaunchStatusServiceImplTest {
     }
 
     @Test
+    @DisplayName("UC-13-TC-002 Delay launch not found") // Added
     void testDelayLaunchNotFound() {
         when(launchRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(RuleViolationException.class, () ->
+        RuleViolationException ex = assertThrows(RuleViolationException.class, () -> // Kept RuleViolationException, captured exception
                 statusService.delayLaunch(1L, 99L, 10)
         );
+        assertNotNull(ex.getMessage()); // Added
     }
 
     @Test
+    @DisplayName("UC-13-TC-003 Delay launch already scrubbed") // Added
     void testDelayLaunchAlreadyScrubbed() {
         launch.setStatus(StatusNames.LAUNCH_SCRUBBED);
         when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));
 
-        assertThrows(RuleViolationException.class, () ->
+        RuleViolationException ex = assertThrows(RuleViolationException.class, () -> // Kept RuleViolationException, captured exception
                 statusService.delayLaunch(1L, 10L, 10)
         );
+        assertNotNull(ex.getMessage()); // Added
     }
 
     @Test
+    @DisplayName("UC-13-TC-004 Delay launch invalid days out of bounds") // Added
     void testDelayLaunchInvalidDaysOutOfBounds() {
         when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));
 
-        assertThrows(RuleViolationException.class, () ->
+        RuleViolationException lowEx = assertThrows(RuleViolationException.class, () -> // Kept RuleViolationException, captured exception
                 statusService.delayLaunch(1L, 10L, 0)
         );
-        assertThrows(RuleViolationException.class, () ->
+        assertNotNull(lowEx.getMessage()); // Added
+
+        RuleViolationException highEx = assertThrows(RuleViolationException.class, () -> // Kept RuleViolationException, captured exception
                 statusService.delayLaunch(1L, 10L, 366)
         );
+        assertNotNull(highEx.getMessage()); // Added
     }
 
     @Test
+    @DisplayName("UC-14-TC-001 Scrub launch refunds active bookings") // Added
     void testScrubLaunchSuccessRefundsActiveBookings() {
         Booking b1 = new Booking();
         b1.setAmountPaid(500.0);
@@ -113,12 +125,22 @@ class LaunchStatusServiceImplTest {
     }
 
     @Test
+    @DisplayName("UC-14-TC-002 Scrub launch already scrubbed") // Added
     void testScrubLaunchAlreadyScrubbed() {
         launch.setStatus(StatusNames.LAUNCH_SCRUBBED);
         when(launchRepository.findById(10L)).thenReturn(Optional.of(launch));
 
-        assertThrows(RuleViolationException.class, () ->
+        RuleViolationException ex = assertThrows(RuleViolationException.class, () -> // Kept RuleViolationException, captured exception
                 statusService.scrubLaunch(1L, 10L)
         );
+        assertNotNull(ex.getMessage()); // Added
+    }
+
+    @Test // Added
+    @DisplayName("UC-13-TC-005 Delay launch non-manager rejected") // Added
+    void testDelayLaunchNonManagerRejected() { // Added
+        doThrow(new RuleViolationException("Manager required")).when(roleGuard).requireManager(2L); // Added
+
+        assertThrows(RuleViolationException.class, () -> statusService.delayLaunch(2L, 10L, 5)); // Added
     }
 }

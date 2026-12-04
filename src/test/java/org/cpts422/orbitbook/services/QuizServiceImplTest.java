@@ -28,7 +28,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for QuizServiceImpl (UC-10 Take Apollo Timeline Quiz, BR-05).
+ * Unit tests for QuizServiceImpl (UC-010 Take Apollo Timeline Quiz, BR-05).
  * Both repositories are mocked.
  */
 @ExtendWith(MockitoExtension.class)
@@ -54,7 +54,7 @@ class QuizServiceImplTest {
     // ---------- getEventsToOrder / getEventCount ----------
 
     @Test
-    @DisplayName("UC-10-TC-01 The quiz shows five events")
+    @DisplayName("UC-010-TC-001 The quiz shows five events")
     void quizShowsFiveEvents() {
         assertEquals(5, quizService.getEventsToOrder().size());
         assertEquals(5, quizService.getEventCount());
@@ -63,7 +63,7 @@ class QuizServiceImplTest {
     // ---------- submitAnswers ----------
 
     @Test
-    @DisplayName("UC-10-TC-02 Perfect answers score 5 and save a perfect result")
+    @DisplayName("UC-010-TC-002 Perfect answers score 5 and save a perfect result")
     void perfectAnswersSavePerfectResult() {
         User user = user();
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
@@ -81,7 +81,7 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-03 Wrong answers score only the correct ones and save a non-perfect result")
+    @DisplayName("UC-010-TC-003 Wrong answers score only the correct ones and save a non-perfect result")
     void wrongAnswersSaveNonPerfectResult() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);
@@ -97,7 +97,7 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-04 A missing (null) answer counts as wrong")
+    @DisplayName("UC-010-TC-004 A missing (null) answer counts as wrong")
     void nullAnswerCountsAsWrong() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);
@@ -110,7 +110,7 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-05 No new result is saved while an unused perfect discount already exists")
+    @DisplayName("UC-010-TC-005 No new result is saved while an unused perfect discount already exists")
     void noSaveWhenUnusedDiscountExists() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);
@@ -124,7 +124,7 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-06 Quiz is rejected when the user is not logged in (null id)")
+    @DisplayName("UC-010-TC-006 Quiz is rejected when the user is not logged in (null id)")
     void rejectsNullUserId() {
         RuleViolationException e = assertThrows(RuleViolationException.class,
                 () -> quizService.submitAnswers(null, ALL_CORRECT));
@@ -133,7 +133,7 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-07 Quiz is rejected when the user does not exist")
+    @DisplayName("UC-010-TC-007 Quiz is rejected when the user does not exist")
     void rejectsUnknownUser() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
@@ -143,28 +143,30 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-08 Quiz is rejected once the discount has been used (once per account)")
+    @DisplayName("UC-010-TC-008 Quiz is rejected once the discount has been used (once per account)")
     void rejectsWhenDiscountAlreadySpent() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(true);
 
         RuleViolationException e = assertThrows(RuleViolationException.class,
                 () -> quizService.submitAnswers(USER_ID, ALL_CORRECT));
-        assertTrue(e.getMessage().contains("already used your quiz discount"));
+        assertEquals("You already used your quiz discount. It can be used once per account.", e.getMessage());
         verify(quizResultRepository, never()).save(any(QuizResult.class));
     }
 
     @Test
-    @DisplayName("UC-10-TC-09 Quiz is rejected when the answer list is null")
+    @DisplayName("UC-010-TC-009 Quiz is rejected when the answer list is null")
     void rejectsNullAnswers() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);
 
-        assertThrows(RuleViolationException.class, () -> quizService.submitAnswers(USER_ID, null));
+        RuleViolationException e = assertThrows(RuleViolationException.class,
+                () -> quizService.submitAnswers(USER_ID, null));
+        assertEquals("Please give a position for every event.", e.getMessage());
     }
 
     @Test
-    @DisplayName("UC-10-TC-10 Quiz is rejected when not every event has a position")
+    @DisplayName("UC-010-TC-010 Quiz is rejected when not every event has a position")
     void rejectsWrongNumberOfAnswers() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
         when(quizResultRepository.existsByUserIdAndDiscountUsedTrue(USER_ID)).thenReturn(false);
@@ -177,14 +179,14 @@ class QuizServiceImplTest {
     // ---------- hasUnusedDiscount ----------
 
     @Test
-    @DisplayName("UC-10-TC-11 Null user id has no discount (repository not touched)")
+    @DisplayName("UC-010-TC-011 Null user id has no discount (repository not touched)")
     void noDiscountForNullUser() {
         assertFalse(quizService.hasUnusedDiscount(null));
         verifyNoInteractions(quizResultRepository);
     }
 
     @Test
-    @DisplayName("UC-10-TC-12 A user with an unused perfect result has a discount")
+    @DisplayName("UC-010-TC-012 A user with an unused perfect result has a discount")
     void hasDiscountWhenUnusedPerfectResultExists() {
         when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))
                 .thenReturn(Optional.of(new QuizResult(user(), 5, true, null)));
@@ -193,7 +195,7 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-13 A user with no unused perfect result has no discount")
+    @DisplayName("UC-010-TC-013 A user with no unused perfect result has no discount")
     void noDiscountWhenNoUnusedPerfectResult() {
         when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))
                 .thenReturn(Optional.empty());
@@ -204,14 +206,14 @@ class QuizServiceImplTest {
     // ---------- markDiscountUsed ----------
 
     @Test
-    @DisplayName("UC-10-TC-14 Marking used with a null user id does nothing")
+    @DisplayName("UC-010-TC-014 Marking used with a null user id does nothing")
     void markUsedIgnoresNullUser() {
         quizService.markDiscountUsed(null);
         verifyNoInteractions(quizResultRepository);
     }
 
     @Test
-    @DisplayName("UC-10-TC-15 Marking used flags the unused perfect result and saves it")
+    @DisplayName("UC-010-TC-015 Marking used flags the unused perfect result and saves it")
     void markUsedFlagsAndSavesResult() {
         QuizResult result = new QuizResult(user(), 5, true, null);
         when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))
@@ -224,7 +226,7 @@ class QuizServiceImplTest {
     }
 
     @Test
-    @DisplayName("UC-10-TC-16 Marking used with no unused perfect result saves nothing")
+    @DisplayName("UC-010-TC-016 Marking used with no unused perfect result saves nothing")
     void markUsedDoesNothingWithoutResult() {
         when(quizResultRepository.findFirstByUserIdAndPerfectTrueAndDiscountUsedFalse(USER_ID))
                 .thenReturn(Optional.empty());

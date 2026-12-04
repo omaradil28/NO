@@ -40,6 +40,23 @@ The home page redirects to the bookings page.
 Run the Maven test phase with `.\mvnw.cmd test` on Windows or `./mvnw test` on
 macOS/Linux.
 
+`test` also runs the Playwright browser tests, which download a browser on the
+first run. To run only those tests, or to skip them (in PowerShell, put quotes
+around the `-D` option):
+
+```shell
+./mvnw test -Dgroups=system
+./mvnw test -DexcludedGroups=system
+```
+
+Load tests need [k6](https://k6.io). Start the application, then run one flow in
+a second terminal. Restart the application before running the other flow.
+
+```shell
+k6 run k6/money-flow.js
+k6 run k6/browse-flow.js
+```
+
 Run mutation testing on the service layer with PIT:
 
 ```shell

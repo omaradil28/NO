@@ -9,8 +9,9 @@
 <h1>Launches</h1>
 <table border="1" cellpadding="4">
     <tr>
-        <th>Name</th><th>Date</th><th>Status</th><th>Delay (days)</th>
-        <th>Max mass (kg)</th><th>Used (kg)</th><th>Remaining (kg)</th>
+        <th scope="col">Name</th><th scope="col">Date</th><th scope="col">Status</th>
+        <th scope="col">Delay (days)</th><th scope="col">Max mass (kg)</th>
+        <th scope="col">Used (kg)</th><th scope="col">Remaining (kg)</th>
     </tr>
     <tr th:each="summary : ${launches}">
         <td th:text="${summary.launch.name}"></td>
