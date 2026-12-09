@@ -40,7 +40,7 @@ class CapacityCalculatorTest {
     }
 
     @Test
-    @DisplayName("CAP-TC-001 Active bookings and mass used ignore cancelled") // Added
+    @DisplayName("UC-004-TC-005 Active bookings and mass used ignore cancelled") // Added
     void testActiveBookingsAndMassUsedIgnoresCancelled() {
         Booking active1 = new Booking();
         active1.setStatus("ACTIVE");
@@ -65,7 +65,7 @@ class CapacityCalculatorTest {
     }
 
     @Test
-    @DisplayName("CAP-TC-002 Remaining capacity within and over limit") // Added
+    @DisplayName("UC-004-TC-006 Remaining capacity within and over limit") // Added
     void testRemainingKgWithinAndOverCapacity() {
         Booking b = new Booking();
         b.setStatus("ACTIVE");
@@ -80,7 +80,7 @@ class CapacityCalculatorTest {
     }
 
     @Test
-    @DisplayName("CAP-TC-003 Summarize all launches with capacity") // Added
+    @DisplayName("UC-004-TC-007 Summarize all launches with capacity") // Added
     void testSummarizeAll() {
         Booking b = new Booking();
         b.setStatus("ACTIVE");
